@@ -17,7 +17,7 @@ One thing I decide to go to or not: a play, a film screening, a concert, an exhi
 One dated time of an Event. A play with 8 performances this week is one Event with 8 Sessions.
 
 **Run**
-An Event with Sessions over more than 7 days. A weekly quiz night is not a Run: each week is a separate Event.
+An Event with Sessions over more than 7 days, with no more than 3 days between them. A weekly quiz night is not a Run: each week is a separate choice.
 
 **Ongoing**
 An Event with open dates but no start times, such as an exhibition. It has an end date, so a permanent collection is not an Event.
