@@ -4,7 +4,7 @@ import { before, describe, it, type TestContext } from "node:test";
 import { artscape, parseArtscapeDetail, parseArtscapeEvent, type TribeEvent } from "../src/adapters/artscape.ts";
 import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
 import { parseZeitzDetail, parseZeitzList, zeitz } from "../src/adapters/zeitz.ts";
-import { parseConcerts, type SanbiPost } from "../src/adapters/kirstenbosch.ts";
+import { kirstenbosch, parseConcerts, type SanbiPost } from "../src/adapters/kirstenbosch.ts";
 import { parsePrice } from "../src/text.ts";
 import { parseLumaDetail, parseLumaEntry, type LumaDetail, type LumaEntry } from "../src/adapters/luma.ts";
 import { fetchSource } from "../src/adapters/index.ts";
@@ -333,6 +333,19 @@ describe("Kirstenbosch", async () => {
   // Captured on 2026-12-07: the 2026/27 season post and the 2025/26 one, which has no table
   const [season, lastSeason] = JSON.parse(await fixture("kirstenbosch-posts.json")) as SanbiPost[];
   const concerts = parseConcerts(season!);
+
+  it("finds the season after a full page of unrelated search hits", async (t) => {
+    const pages: number[] = [];
+    t.mock.method(globalThis, "fetch", async (url: string) => {
+      const page = Number(new URL(url).searchParams.get("page"));
+      pages.push(page);
+      const unrelated = Array.from({ length: 5 }, (_, id) => ({ ...season, id, title: { rendered: "Garden news" } }));
+      return Response.json(page === 1 ? unrelated : [season], { headers: { "X-WP-TotalPages": "2" } });
+    });
+    const events = await kirstenbosch.list({ dataDir: "", window: { from: new Date(), to: new Date() } });
+    assert.deepEqual(pages, [1, 2]);
+    assert.deepEqual(events, concerts);
+  });
 
   it("reads one Event per row of the season table", () => {
     assert.equal(concerts.length, 19);

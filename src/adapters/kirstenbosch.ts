@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getJson } from "../http.ts";
+import { request } from "../http.ts";
 import { DESCRIPTION_MAX, decodeEntities, htmlToText, truncate } from "../text.ts";
 import { fromLocalDateTime } from "../time.ts";
 import type { Event, Source } from "../types.ts";
@@ -23,13 +23,22 @@ export type SanbiPost = z.infer<typeof Post>;
 export const kirstenbosch: Source = {
   id: "kirstenbosch",
   name: "Kirstenbosch",
-  list: async () =>
-    z
-      .array(Post)
-      .parse(await getJson(SEARCH))
-      // Search also matches posts that only mention the series
-      .filter((post) => /summer sunset concerts/i.test(decodeEntities(post.title.rendered)))
-      .flatMap(parseConcerts),
+  list: async () => {
+    const events: Event[] = [];
+    const seen = new Set<number>();
+    for (let page = 1; ; page++) {
+      const response = await request(`${SEARCH}&page=${page}`);
+      const totalPages = response.headers.get("X-WP-TotalPages");
+      if (!totalPages || !/^\d+$/.test(totalPages)) throw new Error("SANBI search returned no valid page count");
+      for (const post of z.array(Post).parse(await response.json())) {
+        // Search also matches posts that only mention the series.
+        if (seen.has(post.id) || !/summer sunset concerts/i.test(decodeEntities(post.title.rendered))) continue;
+        seen.add(post.id);
+        events.push(...parseConcerts(post));
+      }
+      if (page >= Number(totalPages)) return events;
+    }
+  },
 };
 
 export function parseConcerts(post: SanbiPost): Event[] {
