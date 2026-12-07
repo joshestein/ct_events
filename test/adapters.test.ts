@@ -352,6 +352,14 @@ describe("Kirstenbosch", async () => {
     // "... take the stage at 17:15"
     assert.equal(concerts.find((c) => c.firstDate === "2027-03-21")!.sessions[0], "2027-03-21T15:15:00.000Z");
   });
+
+  it("keeps the full concert name across separately formatted paragraphs", () => {
+    const concert = concerts.find((c) => c.firstDate === "2027-03-07");
+    assert.equal(
+      concert?.title,
+      "Kirstenbosch Summer Sunset Concert: Rachmaninoff’s Third – The Cape Town Philharmonic Orchestra in collaboration with the Cape Town International Piano Competition",
+    );
+  });
 });
 
 describe("Baxter", async () => {
