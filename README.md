@@ -5,7 +5,7 @@ All Upcoming Events in Cape Town on one static page at `joshstein.io/events/`, w
 ## Sources
 
 - **Step 1:** Luma, Quicket, Baxter
-- **Step 2, in order:** Artscape, Zeitz MOCAA, Kirstenbosch, Meetup, Galileo, Antique, Labia, Cape Philharmonic. Magnet is dropped: it is a touring company, and its Cape Town shows are on the Baxter and Artscape listings.
+- **Step 2, in order:** Artscape, Zeitz MOCAA, Kirstenbosch, Galileo, Antique, Labia, Cape Philharmonic. Magnet is dropped: it is a touring company, and its Cape Town shows are on the Baxter and Artscape listings. Meetup is dropped: its terms forbid scraping.
 - **Later:** Webtickets. Iziko: its posts are announcements with dates in free text, in many formats, so a parser would put Events on the wrong day.
 
 Quicket reads all pages of the official event list and filters on Cape Town locality. This release omits Quicket price and Sold Out. Baxter gives times as text, not Sessions.
