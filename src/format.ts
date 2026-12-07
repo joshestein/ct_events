@@ -71,8 +71,7 @@ export function priceLabel(price: Listing["price"]): string | null {
   return `${price.min === 0 ? "Free" : rand(price.min)}-${rand(price.max)}`;
 }
 
-export const placeLabel = (listing: Listing) =>
-  [listing.venue ?? (listing.source === "quicket" ? "Venue TBA" : null), listing.area].filter(Boolean).join(", ");
+export const placeLabel = (listing: Listing) => [listing.venue ?? "Venue TBA", listing.area].filter(Boolean).join(", ");
 
 /** New, Closing and Sold Out */
 export const marksLabel = (item: Item) => [...item.marks, ...(item.listing.soldOut ? ["Sold Out"] : [])];

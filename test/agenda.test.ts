@@ -58,7 +58,9 @@ describe("kindOf", () => {
       "run",
     );
     assert.equal(
-      kindOf(event({ source: "baxter", sessions: [], firstDate: "2026-12-01", lastDate: "2026-12-05" })),
+      kindOf(
+        event({ source: "baxter", sessions: [], times: "20:15", firstDate: "2026-12-01", lastDate: "2026-12-05" }),
+      ),
       "single",
     );
   });
@@ -120,7 +122,7 @@ describe("buildAgenda", () => {
     );
   });
 
-  it("lists a multi-day Quicket event with no schedule once, under Dates only in both outputs", () => {
+  it("lists a multi-day Event with no Sessions or times once, under Dates only in both outputs", () => {
     const agenda = buildAgenda(
       sources,
       [event({ sessions: [], firstDate: "2026-11-29", lastDate: "2026-12-04" })],
@@ -134,7 +136,13 @@ describe("buildAgenda", () => {
     }
   });
 
-  it("treats a long Quicket event with no schedule as a Run", () => {
+  it("decides Dates Only from the data, not the Source", () => {
+    const range = { sessions: [], firstDate: "2026-11-29", lastDate: "2026-12-04" };
+    assert.equal(kindOf(event({ ...range, source: "baxter" })), "datesOnly");
+    assert.equal(kindOf(event({ ...range, source: "quicket", times: "20:15" })), "single");
+  });
+
+  it("treats a long Event with no Sessions as a Run", () => {
     const long = event({ title: "Long", sessions: [], firstDate: "2026-11-01", lastDate: "2027-01-31" });
     const closing = event({ id: "2", title: "Closing", sessions: [], firstDate: "2026-11-01", lastDate: "2026-12-10" });
     const agenda = buildAgenda(sources, [long, closing], now);
