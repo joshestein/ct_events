@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { before, describe, it, type TestContext } from "node:test";
-import { parseArtscapeDetail, parseArtscapeEvent, type TribeEvent } from "../src/adapters/artscape.ts";
+import { artscape, parseArtscapeDetail, parseArtscapeEvent, type TribeEvent } from "../src/adapters/artscape.ts";
 import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
 import { parseZeitzDetail, parseZeitzList } from "../src/adapters/zeitz.ts";
 import { parsePrice } from "../src/text.ts";
@@ -180,6 +180,18 @@ describe("Artscape", async () => {
   const events = raw.map(parseArtscapeEvent);
   const byTitle = (title: string) => events.find((e) => e.title === title)!;
 
+  it("requests productions ending today or later in Cape Town", async (t) => {
+    const window = { from: new Date("2026-12-29T22:30:00Z"), to: new Date("2027-01-07T22:30:00Z") };
+    t.mock.method(globalThis, "fetch", async (url: string) => {
+      const params = new URL(url).searchParams;
+      assert.equal(params.get("ends_after"), "2026-12-29");
+      assert.equal(params.has("start_date"), false);
+      return Response.json({ events: raw.filter((e) => e.title === "THE NUTCRACKER (2026)") });
+    });
+    const [closingToday] = await artscape.list({ window, dataDir: "" });
+    assert.equal(closingToday?.lastDate, "2026-12-30");
+  });
+
   it("reads every production", () => {
     assert.equal(events.length, 10);
     assertWellFormed(events);
@@ -193,10 +205,23 @@ describe("Artscape", async () => {
     assert.deepEqual(byTitle("OLIVER! (CPT)").times, null);
   });
 
-  it("keeps a real start: a Session on one day, times over many days", () => {
+  it("records the known opening Session once and preserves the run's closing date", () => {
     assert.deepEqual(byTitle("SWAN LAKE").sessions, ["2027-02-03T17:30:00.000Z"]);
     const bodyguard = byTitle("The Bodyguard – The Musical");
-    assert.deepEqual([bodyguard.sessions, bodyguard.times], [[], "19:30"]);
+    assert.deepEqual(bodyguard.sessions, ["2027-03-12T17:30:00.000Z"]);
+    assert.equal(bodyguard.times, null);
+    assert.equal(bodyguard.lastDate, "2027-04-18");
+  });
+
+  it("files an overnight show under the night it starts", () => {
+    const event = parseArtscapeEvent({
+      ...raw[0]!,
+      start_date: "2026-12-31 22:00:00",
+      end_date: "2027-01-01 00:30:00",
+    });
+    assert.deepEqual(event.sessions, ["2026-12-31T20:00:00.000Z"]);
+    assert.equal(event.lastDate, "2026-12-31");
+    assert.equal(event.times, null);
   });
 
   it("reads price and hall from the production page", async () => {

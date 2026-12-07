@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getJson, getText } from "../http.ts";
 import { DESCRIPTION_MAX, decodeEntities, htmlToText, parsePrice, truncate } from "../text.ts";
-import { fromLocalDateTime, toLocalDate } from "../time.ts";
+import { addDays, fromLocalDateTime, toLocalDate } from "../time.ts";
 import type { Event, Source } from "../types.ts";
 
 // WordPress with The Events Calendar. Its REST API lists every production (~10) with dates and a description.
@@ -31,9 +31,11 @@ export type ArtscapeDetail = Pick<Event, "venue" | "price">;
 export const artscape: Source = {
   id: "artscape",
   name: "Artscape",
-  list: async () => {
+  list: async ({ window }) => {
     const events: TribeEvent[] = [];
-    let url: string | undefined = `${API}?per_page=50`;
+    // A date-only ends_after means 23:59:59 on that date. Include shows closing today.
+    const yesterday = addDays(toLocalDate(window.from), -1);
+    let url: string | undefined = `${API}?per_page=50&ends_after=${yesterday}`;
     while (url) {
       const page: z.infer<typeof Page> = Page.parse(await getJson(url));
       events.push(...page.events);
@@ -54,18 +56,19 @@ export function parseArtscapeEvent(e: TribeEvent): Event {
   const [lastDate = "", endTime = ""] = e.end_date.split(" ");
   // The plugin's defaults are not show times
   const timed = !e.all_day && startTime !== "00:00:00" && !(startTime === "08:00:00" && endTime === "17:00:00");
-  const oneDay = firstDate === lastDate;
+  // A timed show crossing midnight in under 24 hours belongs to the night it starts.
+  const overnight = timed && endTime < startTime && lastDate === addDays(firstDate, 1);
   return {
     id: String(e.id),
     source: "artscape",
     title: decodeEntities(e.title).trim(),
     venue: VENUE,
     area: "Foreshore",
-    // One real start is a Session. Over many days, the start time does not say which days have a show.
-    sessions: timed && oneDay ? [new Date(fromLocalDateTime(e.start_date.replace(" ", "T"))).toISOString()] : [],
+    // On a longer run this time is known only for opening night.
+    sessions: timed ? [new Date(fromLocalDateTime(e.start_date.replace(" ", "T"))).toISOString()] : [],
     firstDate,
-    lastDate,
-    times: timed && !oneDay ? startTime.slice(0, 5) : null,
+    lastDate: overnight ? firstDate : lastDate,
+    times: null,
     ongoing: false,
     price: null,
     soldOut: false,
