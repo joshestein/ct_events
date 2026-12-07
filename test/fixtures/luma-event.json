@@ -1,0 +1,89 @@
+{
+ "description_mirror": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "text": "Antarctica, including the surrounding Southern Ocean, covers ten percent of Earth’s surface and plays a vital role in maintaining the conditions that enable life to flourish. Yet this unique biome and community of life is today harmed, pressured by various threats, and pushed to its limits.",
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "text": "The International Rights of Nature Tribunal will join the ",
+      "type": "text"
+     },
+     {
+      "text": "Antarctic Rights Festival 2026",
+      "type": "text",
+      "marks": [
+       {
+        "type": "link",
+        "attrs": {
+         "href": "https://antarcticrights.org/antarctica-week-2026/"
+        }
+       }
+      ]
+     },
+     {
+      "text": ", organized by Antarctic Rights, bringing together Indigenous representatives, artists, activists, lawyers, scientists, civil society organizations and curious minds from around the world to explore new ways of seeing, valuing and relating to Antarctica, the Southern Ocean and the more-than-human world—and imagine a future shaped by respect, reciprocity and Earth-centered governance.",
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "text": "This 7th International Rights of Nature Tribunal will focus on the threats and challenges posed to Antarctica and her inherent rights, advocating for their recognition and protection.",
+      "type": "text"
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "text": "💻 ",
+      "type": "text"
+     },
+     {
+      "text": "Online participation:",
+      "type": "text",
+      "marks": [
+       {
+        "type": "bold"
+       }
+      ]
+     },
+     {
+      "text": " ",
+      "type": "text"
+     },
+     {
+      "text": "bit.ly/a-voice-for-antarctica",
+      "type": "text",
+      "marks": [
+       {
+        "type": "link",
+        "attrs": {
+         "href": "https://bit.ly/a-voice-for-antarctica"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "categories": [
+  {
+   "name": "Climate"
+  }
+ ]
+}

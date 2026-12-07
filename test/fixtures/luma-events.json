@@ -1,0 +1,566 @@
+{
+ "entries": [
+  {
+   "event": {
+    "api_id": "evt-KITfDwKZGcfuHUn",
+    "name": "AfricArena VC Night",
+    "start_at": "2026-12-01T16:00:00.000Z",
+    "end_at": "2026-12-01T19:30:00.000Z",
+    "location_type": "offline",
+    "url": "16z623f5",
+    "cover_url": "https://images.lumacdn.com/uploads/sb/90b4baa8-75b2-4037-9c75-a4f80d823c98.jpg",
+    "geo_address_info": {
+     "sublocality": "V&A Waterfront",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": true,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-oUzPjNxQ0bH8pPK",
+    "name": "7th International Rights of Nature Tribunal - A Voice for Antarctica: Alive with Rights",
+    "start_at": "2026-12-02T06:30:00.000Z",
+    "end_at": "2026-12-02T15:00:00.000Z",
+    "location_type": "offline",
+    "url": "kpmafjc5",
+    "cover_url": "https://images.lumacdn.com/uploads/r3/2d102121-2f98-4a8d-b7fc-652b42a38e11.png",
+    "geo_address_info": {
+     "address": "Centre for the Book",
+     "sublocality": "Cape Town City Centre",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-RjinCdZZOEwehhk",
+    "name": "Brave New Capital: The Launch",
+    "start_at": "2026-12-02T15:00:00.000Z",
+    "end_at": "2026-12-02T16:30:00.000Z",
+    "location_type": "offline",
+    "url": "vaox870k",
+    "cover_url": "https://images.lumacdn.com/uploads/3a/af66218a-99fb-4479-a839-8b09aac6643c.png",
+    "geo_address_info": {
+     "address": "The Old Granary",
+     "sublocality": "District Six",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-XVAcC7ctZTRDqSj",
+    "name": "Female Founders Dinner",
+    "start_at": "2026-12-02T16:00:00.000Z",
+    "end_at": "2026-12-02T20:00:00.000Z",
+    "location_type": "offline",
+    "url": "oq8u1te7",
+    "cover_url": "https://images.lumacdn.com/uploads/1p/c4c0e94e-c1ce-4338-a8f5-5268c860ffbd.png",
+    "geo_address_info": {
+     "address": "Bantry Bay",
+     "sublocality": "Bantry Bay",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": false,
+    "is_sold_out": false,
+    "price": {
+     "cents": 75000,
+     "currency": "zar",
+     "is_flexible": false
+    },
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-2KLVOckmDE6ihYv",
+    "name": "Coffee Rave ZA☕️💚",
+    "start_at": "2026-12-03T05:00:00.000Z",
+    "end_at": "2026-12-03T07:00:00.000Z",
+    "location_type": "offline",
+    "url": "4tpjaoje",
+    "cover_url": "https://images.lumacdn.com/uploads/wj/cc5eab9f-fdd4-46ca-a62c-3d0ec5007c39.jpg",
+    "geo_address_info": {
+     "address": "Heaven social cafe",
+     "sublocality": "Greenmarket Square",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-ukQEcYtmPuJWug0",
+    "name": "GTMx Cape Town Lean Coffee",
+    "start_at": "2026-12-03T05:30:00.000Z",
+    "end_at": "2026-12-03T06:30:00.000Z",
+    "location_type": "offline",
+    "url": "7p9b7g6t",
+    "cover_url": "https://images.lumacdn.com/event-covers/jb/88074d7b-8101-469f-be94-88657c3f760f.png",
+    "geo_address_info": {
+     "address": "Ground Culture Cafe",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-38ulwsn9EQHmMA1",
+    "name": "SuperReturn Morning Miles w Stitch and Flourish",
+    "start_at": "2026-12-03T05:30:00.000Z",
+    "end_at": "2026-12-03T07:00:00.000Z",
+    "location_type": "offline",
+    "url": "i7af3o2o",
+    "cover_url": "https://images.lumacdn.com/uploads/6p/276c7dbd-96a5-4d40-82ae-592082c64287.jpg",
+    "geo_address_info": {
+     "address": "Sea Point Promenade",
+     "sublocality": "Sea Point",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-cMvmoNRY1FBSDYH",
+    "name": "Cape Town | Claude & Coffee Meetup",
+    "start_at": "2026-12-05T07:00:00.000Z",
+    "end_at": "2026-12-05T11:00:00.000Z",
+    "location_type": "offline",
+    "url": "claude-i36b",
+    "cover_url": "https://images.lumacdn.com/api-uploads/0g/a2013bf6-4b86-4bb9-9b50-0bef96c7b0ee.png",
+    "geo_address_info": {
+     "address": "Roamwork Harrington",
+     "sublocality": "District Six",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": true,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-Xg7neqrHygyK9TT",
+    "name": "Urban Green Day - Our Green Constellation",
+    "start_at": "2026-12-05T07:00:00.000Z",
+    "end_at": "2026-12-05T11:00:00.000Z",
+    "location_type": "offline",
+    "url": "hdyve3t7",
+    "cover_url": "https://images.lumacdn.com/uploads/np/9a6e65ce-2d69-4b64-92e1-37e026cae0e5.png",
+    "geo_address_info": {
+     "address": "The Company’s Garden",
+     "sublocality": "Cape Town City Centre",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-swcGRFS4xAFLc6N",
+    "name": "Makers & Founders co-work - Build together #18",
+    "start_at": "2026-12-05T07:30:00.000Z",
+    "end_at": "2026-12-05T11:30:00.000Z",
+    "location_type": "offline",
+    "url": "97kv6r96",
+    "cover_url": "https://images.lumacdn.com/event-covers/nq/a0fa4910-095a-4498-a888-dcf8c279c8fe.jpg",
+    "geo_address_info": {
+     "address": "Workshop17 Watershed",
+     "sublocality": "Victoria & Alfred Waterfront",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-4S59vdENOhoTCYQ",
+    "name": "The POWER of Presence",
+    "start_at": "2026-12-05T09:00:00.000Z",
+    "end_at": "2026-12-05T11:30:00.000Z",
+    "location_type": "offline",
+    "url": "q9xsiw7w",
+    "cover_url": "https://images.lumacdn.com/uploads/uh/eae4b5b1-6182-4bb7-bd60-177ef41751d6.jpg",
+    "geo_address_info": {
+     "sublocality": "Lake Michelle",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": false,
+    "is_sold_out": false,
+    "price": {
+     "cents": 60000,
+     "currency": "zar",
+     "is_flexible": false
+    },
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-Vf9XJGogkcuAsDw",
+    "name": "Bree St Sundays (Weekly Open Streets)",
+    "start_at": "2026-12-06T08:00:00.000Z",
+    "end_at": "2026-12-06T15:00:00.000Z",
+    "location_type": "offline",
+    "url": "jgrh7zt0",
+    "cover_url": "https://images.lumacdn.com/uploads/sx/8fa2d983-9645-4b2e-8745-0e35ff678e4d.png",
+    "geo_address_info": {
+     "address": "Rosetta Roastery Cafe (Bree Street)",
+     "sublocality": "Greenmarket Square",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-bEK50JjzofHhPnB",
+    "name": "The Creator Club Cape Town: Night 01",
+    "start_at": "2026-12-08T16:00:00.000Z",
+    "end_at": "2026-12-08T19:00:00.000Z",
+    "location_type": "offline",
+    "url": "ljba224b",
+    "cover_url": "https://images.lumacdn.com/uploads/86/185fe7bb-f4e5-4b06-a253-f5452ab639d3.png",
+    "geo_address_info": {
+     "address": "Kiosk General Goods Store",
+     "sublocality": "Gardens",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": false,
+    "is_sold_out": false,
+    "price": {
+     "cents": 28000,
+     "currency": "zar",
+     "is_flexible": false
+    },
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-OYEVYvAV2deSrCb",
+    "name": "The Agentic Marketing Circle, Cape Town",
+    "start_at": "2026-12-09T14:00:00.000Z",
+    "end_at": "2026-12-09T19:00:00.000Z",
+    "location_type": "offline",
+    "url": "k944r2ur",
+    "cover_url": "https://images.lumacdn.com/uploads/zs/985f8622-1f7d-4cc0-8e8f-c471f0e989ec.png",
+    "geo_address_info": {
+     "sublocality": "Greenmarket Square",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-uJkMBnM41mZu8Xj",
+    "name": "Reading Group & Discussion: Mathematics in the Age of AI",
+    "start_at": "2026-12-09T16:00:00.000Z",
+    "end_at": "2026-12-09T17:30:00.000Z",
+    "location_type": "offline",
+    "url": "z1h2x505",
+    "cover_url": "https://images.lumacdn.com/event-covers/py/5f6e5805-fcf1-48c8-9ef3-9cb22bc062fc.png",
+    "geo_address_info": {
+     "sublocality": "Gardens",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-DprtCjCesClZURK",
+    "name": "BrowserStack Meetup Cape Town: Fixing Flaky E2E Tests with Lean Six Sigma",
+    "start_at": "2026-12-10T16:00:00.000Z",
+    "end_at": "2026-12-10T18:00:00.000Z",
+    "location_type": "offline",
+    "url": "browse-nzdb",
+    "cover_url": "https://images.lumacdn.com/uploads/u5/d3d5080d-2d66-45d7-8b26-5fcf09174398.png",
+    "geo_address_info": {
+     "address": "BBD - Cape Town",
+     "sublocality": "Century City",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-oiPIKyy8kTB1WgH",
+    "name": "CPT Video Community Meetup",
+    "start_at": "2026-12-11T15:30:00.000Z",
+    "end_at": "2026-12-11T17:30:00.000Z",
+    "location_type": "offline",
+    "url": "ytsjdkl0",
+    "cover_url": "https://images.lumacdn.com/uploads/j8/6985d928-8833-4470-a1da-aae98fd136fb.png",
+    "geo_address_info": {
+     "address": "Bootlegger Green Point",
+     "sublocality": "Green Point",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-UZM0MMC11LVreJL",
+    "name": "Weaver Network: Lunch on the Lawns",
+    "start_at": "2026-12-12T09:00:00.000Z",
+    "end_at": "2026-12-12T13:00:00.000Z",
+    "location_type": "offline",
+    "url": "o1k8n109",
+    "cover_url": "https://images.lumacdn.com/uploads/lk/cf451b39-b78c-4cf7-afec-42901f993be1.jpg",
+    "geo_address_info": {
+     "address": "Spier Wine Farm",
+     "sublocality": null,
+     "city": "Stellenbosch"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-FsUGOkRBJS3MN0f",
+    "name": "Llundudno Beach Party",
+    "start_at": "2026-12-12T14:30:00.000Z",
+    "end_at": "2026-12-12T18:30:00.000Z",
+    "location_type": "offline",
+    "url": "tpgpgrf4",
+    "cover_url": "https://images.lumacdn.com/uploads/cz/b7fda7cc-1a4d-4502-a8f9-0a74f9b0dd05.png",
+    "geo_address_info": {
+     "address": "Llandudno Beach",
+     "sublocality": "Llandudno",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-2JEgI2PLGlkOfF5",
+    "name": "NetWalking For Business Owners 📍Cape Town",
+    "start_at": "2026-12-13T07:00:00.000Z",
+    "end_at": "2026-12-13T09:00:00.000Z",
+    "location_type": "offline",
+    "url": "klvl1jrq",
+    "cover_url": "https://images.lumacdn.com/uploads/wq/c3026f98-ed32-4416-ba80-fad4c0fd196b.png",
+    "geo_address_info": {
+     "address": "Morning Mojo Coffee Seapoint",
+     "sublocality": "Sea Point",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": true,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-Rzs1ExszMZgBGSu",
+    "name": "Hike to de Villier's Dam",
+    "start_at": "2026-12-13T13:00:00.000Z",
+    "end_at": "2026-12-13T17:30:00.000Z",
+    "location_type": "offline",
+    "url": "3poipor6",
+    "cover_url": "https://images.lumacdn.com/uploads/jh/af6a25f6-abff-4c3f-b772-048376ba04d4.png",
+    "geo_address_info": {
+     "address": "Constantia Nek Jeep Track",
+     "sublocality": "Wynberg NU (2)",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-LgA515AorgrhATo",
+    "name": "Start Holistic Health Coach, 12 Week education",
+    "start_at": "2027-01-16T06:30:00.000Z",
+    "end_at": "2027-01-16T09:00:00.000Z",
+    "location_type": "offline",
+    "url": "4otz2nnt",
+    "cover_url": "https://images.lumacdn.com/uploads/qu/647a4a1d-d7e4-479e-ad39-e65cadf9c829.png",
+    "geo_address_info": {
+     "address": "11 Montrose Cres",
+     "sublocality": "Helena Heights",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-ktJA1c9v6WXPfVb",
+    "name": "Business Owner Breakfast | 📍Cape Town",
+    "start_at": "2027-01-16T07:30:00.000Z",
+    "end_at": "2027-01-16T09:30:00.000Z",
+    "location_type": "offline",
+    "url": "s5nn71kb",
+    "cover_url": "https://images.lumacdn.com/uploads/a7/442d11a2-4de3-4632-b2d4-a643fb68aadb.png",
+    "geo_address_info": {
+     "address": "The Strangers Club",
+     "sublocality": "Green Point",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": false,
+    "is_sold_out": false,
+    "price": {
+     "cents": 15000,
+     "currency": "zar",
+     "is_flexible": false
+    },
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-dW4wq1PzCHav3vu",
+    "name": "The #BCD Table Cape Town – ein langer Tisch unter dem Tafelberg",
+    "start_at": "2027-01-30T17:00:00.000Z",
+    "end_at": "2027-01-30T21:00:00.000Z",
+    "location_type": "offline",
+    "url": "bcd-h8s3",
+    "cover_url": "https://images.lumacdn.com/uploads/cn/a8513478-c710-441c-b4b4-decd1d5aded2.jpg",
+    "geo_address_info": {
+     "sublocality": "Bishopscourt",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  },
+  {
+   "event": {
+    "api_id": "evt-w1oXw6TFHskfFwN",
+    "name": "Lerotholi Ave Sundays (Monthly Open Streets)",
+    "start_at": "2027-01-31T08:00:00.000Z",
+    "end_at": "2027-01-31T15:00:00.000Z",
+    "location_type": "offline",
+    "url": "2tuu5e7z",
+    "cover_url": "https://images.lumacdn.com/uploads/rh/75a967a3-3fe8-456e-9a97-e3c0fb87af52.png",
+    "geo_address_info": {
+     "address": "16 on Lerotholi",
+     "sublocality": "Langa",
+     "city": "Cape Town"
+    }
+   },
+   "ticket_info": {
+    "is_free": true,
+    "is_sold_out": false,
+    "price": null,
+    "max_price": null
+   }
+  }
+ ],
+ "has_more": false,
+ "next_cursor": null
+}
