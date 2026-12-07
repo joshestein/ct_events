@@ -1,6 +1,6 @@
 # Cape Town events this week
 
-All Upcoming Events in Cape Town on one static page at `joshstein.io/events/`, with the same data at `events.md` for an LLM to judge. The page does not filter or rank. A systemd timer rebuilds it each day at 05:00. Terms are in [CONTEXT.md](CONTEXT.md).
+All Upcoming Events in Cape Town on one static page at `joshstein.io/events/`, with the same data at `events.md` for an LLM to judge. The page does not filter or rank. A systemd timer rebuilds it each day at 05:00. Sources are configured in `src/adapters/index.ts`. Terms are in [CONTEXT.md](CONTEXT.md).
 
 ## Sources
 
@@ -8,9 +8,79 @@ All Upcoming Events in Cape Town on one static page at `joshstein.io/events/`, w
 - **Step 2:** Meetup, Artscape, Magnet, Galileo, Kirstenbosch, Antique, Labia, Cape Philharmonic, Zeitz MOCAA, Iziko
 - **Later:** Webtickets
 
+Quicket gives no price or Sold Out in its search index. Baxter gives times as text, not Sessions.
+
 ## Rules
 
 - Online-only events are dropped. Sold Out Events stay. "Cape Town" is each Source's own filter.
-- Two Sources merge into one Event only when the title and a Session start are the same.
+- Two Events merge only when they come from different Sources and have the same title, a shared date and the same Venue. Baxter gives no Session times, so a date is the strictest match.
 - New and Closing Runs and Ongoing Events get a full entry. Others show by title only.
 - `events.md` descriptions stop at 300 characters.
+
+## Local
+
+```sh
+npm install
+npm start   # writes data/*.json, dist/index.html and dist/events.md
+npm test
+```
+
+## VPS setup (once)
+
+```sh
+git clone https://github.com/joshestein/ct_events.git ~/events
+(cd ~/events && npm ci --omit=dev)
+sudo mkdir -p /var/www/events && sudo chown $USER /var/www/events
+
+sudo tee /etc/systemd/system/events.service >/dev/null <<EOF
+[Unit]
+Description=Fetch Cape Town events and render the dashboard
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# A oneshot has no start timeout. A hung request must not block the next day's run.
+TimeoutStartSec=15min
+User=$USER
+WorkingDirectory=$HOME/events
+Environment=PATH=$HOME/.volta/bin:/usr/local/bin:/usr/bin:/bin
+# "-": a failed pull still runs the fetch with the current code
+ExecStartPre=-/bin/sh scripts/update.sh
+ExecStart=$HOME/.volta/bin/node src/main.ts
+# /var/lib/events keeps the last good Snapshot per Source
+StateDirectory=events
+Environment=EVENTS_DATA_DIR=/var/lib/events
+Environment=EVENTS_OUT_DIR=/var/www/events
+EOF
+
+sudo tee /etc/systemd/system/events.timer >/dev/null <<EOF
+[Unit]
+Description=Refresh the events dashboard daily
+
+[Timer]
+OnCalendar=*-*-* 05:00:00 Africa/Johannesburg
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+sudo systemctl daemon-reload && sudo systemctl enable --now events.timer && sudo systemctl start events.service
+```
+
+Add the `/events` block to the `joshstein.io` site in `/etc/caddy/Caddyfile`, next to `/yoga` and `/surf`. Then run `sudo systemctl reload caddy`.
+
+```caddy
+redir /events /events/
+handle_path /events/* {
+    root * /var/www/events
+    file_server
+}
+```
+
+## Old data warning on the page
+
+A Source's fetch failed, and the page shows its last good data. Find the error with `journalctl -u events.service -n 50`.
+
+Quicket keeps its Algolia search key in `quicket-algolia.json` in the data dir. It reads a new key from quicket.co.za only when Algolia refuses the saved one. quicket.co.za sometimes returns 403 to Node. If it does that for a key refresh, write the file by hand: `{"appId":"…","key":"…","index":"products"}` (the values are `algoliaAppId`, `algoliaKey`, `algoliaIndex` in the site's `main.*.js`).
