@@ -55,8 +55,13 @@ export function sessionsLabel(item: Item): string {
 export function whenLabel(item: Item): string {
   const { listing } = item;
   const parts = [item.sessions.length ? sessionsLabel(item) : listing.times];
-  // Without Sessions in the window, the date range is all we know: a weekday list would claim every day
-  if (item.kind !== "single" || (!item.sessions.length && listing.firstDate !== listing.lastDate)) {
+  // Use the whole schedule here: the closing Session can fall outside the Upcoming window.
+  const partialSchedule =
+    listing.firstDate !== listing.lastDate && !listing.sessions.some((s) => toLocalDate(s) >= listing.lastDate);
+  if (partialSchedule && item.sessions.length && item.dates.length === 1) {
+    parts[0] = `${shortDate(item.dates[0]!)} ${parts[0]}`;
+  }
+  if (item.kind !== "single" || partialSchedule) {
     parts.push(`${shortDate(listing.firstDate)} to ${dateFrom(listing.firstDate, listing.lastDate)}`);
   }
   if (item.kind === "datesOnly") parts.push("session times unavailable");

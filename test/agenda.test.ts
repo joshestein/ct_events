@@ -204,6 +204,14 @@ describe("buildAgenda", () => {
     assert.equal(buildAgenda(sources, [woodstock, lumaMuizenberg], now).days[0]!.items.length, 2);
   });
 
+  it("shows the dated Artscape opening Session alongside the short production range in both outputs", () => {
+    const production = event({ source: "artscape", sessions: [at(1, "19:30")], lastDate: addDays(today, 4) });
+    const agenda = buildAgenda(sources, [production], now);
+    for (const output of [render(agenda, sources, [], now), renderMarkdown(agenda, sources, now)]) {
+      assert.match(output, /2 Dec 19:30\. 2 Dec to 5 Dec/);
+    }
+  });
+
   it("uses the date range when the Sessions stop before the end date", () => {
     // Quicket's weekly bingo: the listed dates end in November, the Event ends in 2027
     const bingo = event({
