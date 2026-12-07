@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DESCRIPTION_MAX, htmlToText, truncate } from "../text.ts";
-import { toLocalDate } from "../time.ts";
+import { DAY, toLocalDate } from "../time.ts";
 import type { Event, Source } from "../types.ts";
 
 const optionalText = z.string().nullish();
@@ -60,9 +60,14 @@ export function parseQuicketEvent(input: unknown): Event | null {
   if (tba && !hasAddress && !/\bin[- ]person\b|\bphysical event\b/i.test(description)) return null;
 
   const sessions = (e.schedules ?? []).map((s) => timestamp(s.startDate).instant);
+  // Without a schedule, an event shorter than a day has one session at its start. It may end after midnight.
   // A midnight event-level timestamp may be a date placeholder. An explicit schedule can confirm midnight.
-  if (!sessions.length && start.date === end.date && start.instant && !start.instant.includes("T22:00:00.000Z"))
-    sessions.push(start.instant);
+  const oneSession =
+    !sessions.length &&
+    start.instant !== null &&
+    !start.instant.includes("T22:00:00.000Z") &&
+    (end.instant ? Date.parse(end.instant) - Date.parse(start.instant) < DAY : start.date === end.date);
+  if (oneSession) sessions.push(start.instant);
   const parts = address.split(",").map((s) => s.trim());
   const postcode = parts.findIndex((s) => /^\d{4}$/.test(s));
   const suburb = parts[postcode - 1];
@@ -74,7 +79,8 @@ export function parseQuicketEvent(input: unknown): Event | null {
     area: suburb && !/\d|^Cape Town$/i.test(suburb) ? suburb : null,
     sessions: [...new Set(sessions.filter((s) => s !== null))].sort(),
     firstDate: start.date,
-    lastDate: end.date,
+    // An overnight event belongs to the night it starts
+    lastDate: oneSession ? start.date : end.date,
     times: null,
     ongoing: false,
     price: null,

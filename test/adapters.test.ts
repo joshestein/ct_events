@@ -95,6 +95,12 @@ describe("Quicket", () => {
       assert.deepEqual(parseQuicketEvent({ ...single, startDate })?.sessions, []);
     assert.deepEqual(parseQuicketEvent({ ...apiEvent, schedules: [] })?.sessions, []);
   });
+  it("files an overnight event with no schedule under the night it starts", () => {
+    const night = { ...apiEvent, schedules: [], startDate: "2026-12-05T22:00:00", endDate: "2026-12-06T04:00:00" };
+    const event = parseQuicketEvent(night)!;
+    assert.deepEqual(event.sessions, ["2026-12-05T20:00:00.000Z"]);
+    assert.equal(event.lastDate, "2026-12-05");
+  });
   it("fetches every page and rejects partial or repeated pages", async (t) => {
     const old = process.env.QUICKET_API_KEY;
     process.env.QUICKET_API_KEY = "test-key";
