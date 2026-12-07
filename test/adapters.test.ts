@@ -421,6 +421,20 @@ describe("Galileo", async () => {
     dataDir: "unused",
   };
 
+  it("skips repeated screening IDs and keeps paging after a full overlapping page", async (t) => {
+    const card = (id: number) =>
+      `<div class="ue-grid-item" data-link="/movie/${id}/" data-postid="${id}">
+        <time datetime="19 December 2026"></time><h3 class="wcs-class__title titledesktop">Same film</h3></div>`;
+    const ids = Array.from({ length: 20 }, (_, i) => i + 1);
+    const pages = [ids.slice(0, 10), ids.slice(9, 19), ids.slice(19)];
+    t.mock.method(globalThis, "fetch", async () => new Response(pages.shift()!.map(card).join("")));
+    const events = await galileo.list(ctx);
+    assert.deepEqual(
+      events.map((event) => event.id),
+      ids.map(String),
+    );
+  });
+
   it("keeps a full final page when the following page returns 404", async (t) => {
     const fetch = t.mock.method(globalThis, "fetch", async (url: string) =>
       url.endsWith("/page/2/") ? new Response(null, { status: 404 }) : new Response(page),

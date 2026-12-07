@@ -19,6 +19,7 @@ export const galileo: Source = {
   list: async ({ window }) => {
     const last = toLocalDate(window.to);
     const events: Event[] = [];
+    const seen = new Set<string>();
     for (let page = 1; page <= MAX_PAGES; page++) {
       let html: string;
       try {
@@ -28,7 +29,11 @@ export const galileo: Source = {
         throw error;
       }
       const found = parseGalileoPage(html);
-      events.push(...found);
+      for (const screening of found) {
+        if (seen.has(screening.id)) continue;
+        seen.add(screening.id);
+        events.push(screening);
+      }
       // Stop at the last page, or once the screenings pass the window
       if (found.length < 10 || found.at(-1)!.firstDate > last) break;
     }
