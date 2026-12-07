@@ -12,27 +12,87 @@
    "performances": [
     {
      "date": "2026-12-08 19:30:00",
-     "ticketsleft": 8
+     "ticketsleft": 8,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2026-12-09 19:30:00",
-     "ticketsleft": 23
+     "ticketsleft": 23,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2026-12-10 19:30:00",
-     "ticketsleft": 27
+     "ticketsleft": 27,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2026-12-11 19:30:00",
-     "ticketsleft": 9
+     "ticketsleft": 9,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2026-12-12 16:00:00",
-     "ticketsleft": 34
+     "ticketsleft": 34,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2026-12-12 19:30:00",
-     "ticketsleft": 28
+     "ticketsleft": 28,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     }
    ],
    "showimages": [
@@ -60,23 +120,73 @@
    "performances": [
     {
      "date": "2026-12-15 19:30:00",
-     "ticketsleft": 25
+     "ticketsleft": 25,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2026-12-16 19:30:00",
-     "ticketsleft": 33
+     "ticketsleft": 33,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2026-12-17 19:30:00",
-     "ticketsleft": 24
+     "ticketsleft": 24,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2026-12-18 19:30:00",
-     "ticketsleft": 36
+     "ticketsleft": 36,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2026-12-19 19:30:00",
-     "ticketsleft": 38
+     "ticketsleft": 38,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     }
    ],
    "showimages": [
@@ -104,43 +214,143 @@
    "performances": [
     {
      "date": "2027-01-12 19:30:00",
-     "ticketsleft": 42
+     "ticketsleft": 42,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2027-01-13 19:30:00",
-     "ticketsleft": 42
+     "ticketsleft": 42,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2027-01-14 19:30:00",
-     "ticketsleft": 42
+     "ticketsleft": 42,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2027-01-15 19:30:00",
-     "ticketsleft": 42
+     "ticketsleft": 42,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2027-01-16 19:30:00",
-     "ticketsleft": 42
+     "ticketsleft": 42,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2027-01-19 19:30:00",
-     "ticketsleft": 42
+     "ticketsleft": 42,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2027-01-20 19:30:00",
-     "ticketsleft": 42
+     "ticketsleft": 42,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2027-01-21 19:30:00",
-     "ticketsleft": 42
+     "ticketsleft": 42,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2027-01-22 19:30:00",
-     "ticketsleft": 42
+     "ticketsleft": 42,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     },
     {
      "date": "2027-01-23 19:30:00",
-     "ticketsleft": 42
+     "ticketsleft": 42,
+     "seatings": [
+      {
+       "ticketprices": [
+        {
+         "status": "Published",
+         "price": "200.00"
+        }
+       ]
+      }
+     ]
     }
    ],
    "showimages": [

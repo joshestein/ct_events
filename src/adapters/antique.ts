@@ -5,8 +5,7 @@ import { fromLocalDateTime } from "../time.ts";
 import type { Event, Source } from "../types.ts";
 
 // The Antique sells through Master Penny. The page's own script reads every show, with each performance and its
-// tickets left, from one JSON call. `database` is a constant in the site's booking.js. Price is only in the
-// booking flow (one call per performance), so it is left out.
+// tickets left and prices, from one JSON call. `database` is a constant in the site's booking.js.
 const BASE = "https://theantique.co.za";
 const DATABASE = "theantique";
 
@@ -25,6 +24,13 @@ const Show = z.object({
       /** "2026-12-08 19:30:00", SAST */
       date: z.string(),
       ticketsleft: z.number().nullable(),
+      seatings: z
+        .array(
+          z.object({
+            ticketprices: z.array(z.object({ status: z.string(), price: z.string().nullable() })).nullish(),
+          }),
+        )
+        .nullish(),
     }),
   ),
   showimages: z.array(z.object({ showimage_uid: z.number(), file: z.string(), featured: z.number() })),
@@ -50,6 +56,14 @@ export function parseShow(show: AntiqueShow): Event {
     soldOutBySession[start] = (soldOutBySession[start] ?? true) && soldOut;
     return start;
   });
+  const prices = show.performances.flatMap((p) =>
+    (p.seatings ?? []).flatMap((s) =>
+      (s.ticketprices ?? [])
+        .filter((t) => t.status === "Published" && t.price?.trim())
+        .map((t) => Number(t.price))
+        .filter((price) => Number.isFinite(price) && price >= 0),
+    ),
+  );
   return {
     id: show.show_uid,
     source: "antique",
@@ -61,7 +75,7 @@ export function parseShow(show: AntiqueShow): Event {
     lastDate: show.closes,
     times: null,
     ongoing: false,
-    price: null,
+    price: prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null,
     soldOut: false,
     soldOutBySession,
     description: truncate(htmlToText(show.description ?? ""), DESCRIPTION_MAX),

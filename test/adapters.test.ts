@@ -487,6 +487,28 @@ describe("Antique", async () => {
     assert.match(stacey.image!, /^https:\/\/theantique\.co\.za\/thumb\/upload\/theantique\/showimage\/file\/31_/);
   });
 
+  it("reads published prices through the widget schema", async (t) => {
+    const body = await fixture("antique-widget.json");
+    t.mock.method(globalThis, "fetch", async () => new Response(body));
+    const events = await antique.list({ dataDir: "", window: { from: new Date(), to: new Date() } });
+    assert.deepEqual(
+      events.map((e) => e.price),
+      Array(3).fill({ min: 200, max: 200 }),
+    );
+  });
+
+  it("takes the range across performances and keeps free distinct from unknown", () => {
+    const show = data[0]!;
+    const performance = show.performances[0]!;
+    const prices = [
+      { status: "Published", price: "0.00" },
+      { status: "Draft", price: "500.00" },
+    ];
+    const free = { ...performance, seatings: [{ ticketprices: prices }] };
+    assert.deepEqual(parseShow({ ...show, performances: [free, performance] }).price, { min: 0, max: 200 });
+    assert.equal(parseShow({ ...show, performances: [{ ...performance, seatings: [] }] }).price, null);
+  });
+
   it("derives Sold Out from the Upcoming Sessions each time a Snapshot is shown", () => {
     const show = data[0]!;
     const first = { ...show.performances[0]!, ticketsleft: 0 };
