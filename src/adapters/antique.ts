@@ -1,0 +1,68 @@
+import { z } from "zod";
+import { getJson } from "../http.ts";
+import { DESCRIPTION_MAX, htmlToText, truncate } from "../text.ts";
+import { fromLocalDateTime } from "../time.ts";
+import type { Event, Source } from "../types.ts";
+
+// The Antique sells through Master Penny. The page's own script reads every show, with each performance and its
+// tickets left, from one JSON call. `database` is a constant in the site's booking.js. Price is only in the
+// booking flow (one call per performance), so it is left out.
+const BASE = "https://theantique.co.za";
+const DATABASE = "theantique";
+
+const Show = z.object({
+  show_uid: z.string(),
+  show_name: z.string(),
+  show_code: z.string(),
+  /** "2026-12-01" */
+  opens: z.string(),
+  closes: z.string(),
+  genre: z.string().nullable(),
+  description: z.string().nullable(),
+  external: z.number(),
+  performances: z.array(
+    z.object({
+      /** "2026-12-08 19:30:00", SAST */
+      date: z.string(),
+      ticketsleft: z.number().nullable(),
+    }),
+  ),
+  showimages: z.array(z.object({ showimage_uid: z.number(), file: z.string(), featured: z.number() })),
+});
+
+const Widget = z.object({ data: z.array(Show) });
+
+export type AntiqueShow = z.infer<typeof Show>;
+
+export const antique: Source = {
+  id: "antique",
+  name: "Antique",
+  list: async () => Widget.parse(await getJson(`${BASE}/api/show/widget?database=${DATABASE}`)).data.map(parseShow),
+};
+
+export function parseShow(show: AntiqueShow): Event {
+  const image = show.showimages.find((i) => i.featured) ?? show.showimages[0];
+  // An external show sells elsewhere, so its count here means nothing
+  const counted = show.external ? [] : show.performances.filter((p) => p.ticketsleft !== null);
+  return {
+    id: show.show_uid,
+    source: "antique",
+    title: show.show_name.trim(),
+    venue: "The Antique Theatre",
+    area: "Gardens",
+    sessions: show.performances.map((p) => new Date(fromLocalDateTime(p.date.replace(" ", "T"))).toISOString()),
+    firstDate: show.opens,
+    lastDate: show.closes,
+    times: null,
+    ongoing: false,
+    price: null,
+    // Past performances drop out of the feed, so these are the Upcoming ones
+    soldOut: counted.length > 0 && counted.every((p) => p.ticketsleft! <= 0),
+    description: truncate(htmlToText(show.description ?? ""), DESCRIPTION_MAX),
+    category: show.genre,
+    url: `${BASE}/show/${show.show_code}`,
+    image: image
+      ? `${BASE}/thumb/upload/${DATABASE}/showimage/file/${encodeURIComponent(`${image.showimage_uid}_${image.file}`)}?width=400&height=400`
+      : null,
+  };
+}

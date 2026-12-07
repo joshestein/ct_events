@@ -1,5 +1,6 @@
 import { mapLimit } from "../http.ts";
 import type { Event, FetchContext, Source } from "../types.ts";
+import { antique } from "./antique.ts";
 import { artscape } from "./artscape.ts";
 import { baxter } from "./baxter.ts";
 import { galileo } from "./galileo.ts";
@@ -9,7 +10,7 @@ import { quicket } from "./quicket.ts";
 import { zeitz } from "./zeitz.ts";
 
 /** Venues first: list order breaks ties when two Sources list the same Event */
-export const sources: Source[] = [artscape, baxter, galileo, kirstenbosch, zeitz, luma, quicket];
+export const sources: Source[] = [antique, artscape, baxter, galileo, kirstenbosch, zeitz, luma, quicket];
 
 /**
  * Every Event the Source lists, with its detail fields. `previous` is the last good Snapshot's Events: their

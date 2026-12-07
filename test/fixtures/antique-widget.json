@@ -1,0 +1,160 @@
+{
+ "data": [
+  {
+   "show_uid": "SHW__AND_1_44589445215881",
+   "show_name": "Stacey's Bay",
+   "show_code": "staceysbay",
+   "opens": "2026-12-01",
+   "closes": "2026-12-12",
+   "genre": "Comedy",
+   "description": "<p class=\"p1\">Written by Pierre Malherbe and directed by Adrian Collins, STACEY’S BAY is an off kilter comedy drama play, that examines the increasingly strange relationship between two neighbours in the same residential complex. Stacey( Berenice Barbier) is a school teacher, who starts renting her parking bay to Jason( Pierre Malherbe), who works in advertising.</p><p class=\"p2\">What starts out as a cordial and mutually beneficial arrangement, soon deteriorates, as they both navigate the harsh realities of sectional title living and descend into a world of obsession, fantasy, rock star idolatry and body corporate meetings.      </p><p class=\"p2\"><br></p><p class=\"p1\">The play has an 18 age restriction for language and sexual subject matter. </p><p class=\"p1\">Trigger warnings: Sexual profanity, song lyrics that reference suicide.</p><p class=\"p1\"><br></p><p>' A theatrical masterpiece' - Philip Todres<br>' Fun, funny, quirky, sexy, erotic and deliciously entertaining' - The Cape Robyn<br>' Utterly hilarious...It carries a high-level warning of involuntary laughter and perhaps even some held back snorts and giggles.' - Theatre Scene Cape Town.<br>' Original...hysterical...PS: Don't take the kids! ' - Nancy Richards<br>' An absolute delight of a play. Quality theatre.' - Louis Viljoen<br>' The most fun I've had in the theatre for a long time. A must see. ' - John Maytham<br>' A wonderful ridiculous show that I will never forget' - Frances Sholto- Douglas</p><p><br></p><p class=\"p1\">Written by Pierre Malherbe</p><p class=\"p1\">Directed and designed by Adrian Collins</p><p class=\"p1\">Performed by Berenice Barbier and Pierre Malherbe</p><p class=\"p1\">Poster designed by Bruno Morphet at Plan B Design</p><p class=\"p1\">Photos by Jono Wickwar</p>",
+   "external": 0,
+   "performances": [
+    {
+     "date": "2026-12-08 19:30:00",
+     "ticketsleft": 8
+    },
+    {
+     "date": "2026-12-09 19:30:00",
+     "ticketsleft": 23
+    },
+    {
+     "date": "2026-12-10 19:30:00",
+     "ticketsleft": 27
+    },
+    {
+     "date": "2026-12-11 19:30:00",
+     "ticketsleft": 9
+    },
+    {
+     "date": "2026-12-12 16:00:00",
+     "ticketsleft": 34
+    },
+    {
+     "date": "2026-12-12 19:30:00",
+     "ticketsleft": 28
+    }
+   ],
+   "showimages": [
+    {
+     "showimage_uid": 31,
+     "file": "StaceysBay_Antique_Feed.png",
+     "featured": 1
+    },
+    {
+     "showimage_uid": 32,
+     "file": "Stacey's Bay black and white.jpg",
+     "featured": 0
+    }
+   ]
+  },
+  {
+   "show_uid": "SHW__AND_1_17225362485453",
+   "show_name": "Karamonk",
+   "show_code": "karamonk",
+   "opens": "2026-12-15",
+   "closes": "2026-12-19",
+   "genre": "Comedy Cabaret",
+   "description": "<p class=\"s5\">Best described as ‘a very-saucy-almost-picture-book-reading-for-mostly-grown-ups,’ KARAMONK is a collection of new and thrilling stories by some of South Africa’s best writers. Combining the mediums of Kamishibai (traditional paper theatre) and Cabaret, and under the careful guidance of the inimitable Jemma Kahn, Flanders brings to life a delightful curation of tales, ranging from a clairvoyant cat, a penny polony and a deranged Air BnB guest to name a few. </p><p class=\"s5\"> </p><p class=\"s5\">Illustrated by some of South Africa’s most talented artists, KARAMONK is a hilarious, quirky and sometimes heartbreaking testament to the everyday lives of the ordinary South African, and a gentle reminder that local really is, quite lekker.</p><p class=\"s5\"><br></p><p class=\"s5\">Starring Bianca Flanders (Mince Jou Hare, Krotoa: Eva van de Kaap, Annie &amp; Helen) and directed by Jemma Kahn (We Didn’t Come to Hell for the Croissants, The Epicene Butcher and Other Stories for Consenting Adults) and fresh from The Baxter and Woordfees stages, this production is set to win hearts, inviting theatregoers to enjoy a fresh, inventive and irresistibly pleasurable experience in the intimacy of The Antique Theatre.</p><p class=\"s5\"><br></p><p class=\"s5\"><br></p><p class=\"s5\">“Magical, enchanting exquisitely crafted and performed…” </p><p class=\"s5\">- Robyn Cohen, The Cape Robyn</p><p class=\"s5\"> </p><p class=\"s5\">“One is inclined to sum it up as a cabaret, but it is much more. Let Flanders seduce you as she seduced me and her small intimate audience…” </p><p class=\"s5\">- Rafiek Mammon, <i>Netwerk 24</i></p><p class=\"s9\"> </p><p class=\"s5\">“Karamonk is inventive, heartfelt and beautifully performed- a reminder of just how magical simple storytelling can be in the hands of an exceptional performer.” </p><p class=\"s5\">- Judith Herbig, Broadway World.</p><p class=\"s5\"> </p><p class=\"s5\">“A performer of note, Flanders has the audience in the palm of her hand from beginning to end…” </p><p class=\"s5\">- Barbara Loots, <i>Theatre Scene Cape Town</i></p><p class=\"s5\"> </p><p class=\"s5\">“Karamonk is a celebration of South African storytelling at its finest. Creative, culturally rich, deeply moving and joyfully funny…a production that deserves to be experienced.”</p><p class=\"s5\"></p><p class=\"s5\">-Sumaya Adams, <i>Babas and Brasse</i></p>",
+   "external": 0,
+   "performances": [
+    {
+     "date": "2026-12-15 19:30:00",
+     "ticketsleft": 25
+    },
+    {
+     "date": "2026-12-16 19:30:00",
+     "ticketsleft": 33
+    },
+    {
+     "date": "2026-12-17 19:30:00",
+     "ticketsleft": 24
+    },
+    {
+     "date": "2026-12-18 19:30:00",
+     "ticketsleft": 36
+    },
+    {
+     "date": "2026-12-19 19:30:00",
+     "ticketsleft": 38
+    }
+   ],
+   "showimages": [
+    {
+     "showimage_uid": 34,
+     "file": "Karamonk.png",
+     "featured": 1
+    },
+    {
+     "showimage_uid": 35,
+     "file": "WhatsApp Image 2026-09-30 at 13.30.36.jpeg",
+     "featured": 0
+    }
+   ]
+  },
+  {
+   "show_uid": "SHW__AND_1_30593283216749",
+   "show_name": "Scott",
+   "show_code": "scott",
+   "opens": "2027-01-12",
+   "closes": "2027-01-23",
+   "genre": "Drama",
+   "description": "<p class=\"p1\"><i>SCOTT</i> follows the life of Sizwe, a gardener from Nyanga, who works for a white woman in Constantia by looking after her beloved dog, Scott. When tragedy strikes them both, unsettling dynamics in their relationship begin to unravel. The play won three Fleur du Cap Awards, including Best New South African Script, Best New Director, and Best Solo Performance, and was also nominated for Best Director and Best Production.  </p><p class=\"p1\">The writing process <i>of SCOTT</i> began in 2018 in response to a tragic incident that took place in Cape Town. In July 2018, I came across a post which read:</p><p class=\"p2\">“An Afrikaans lady and her dog survived a head-on collision. You would think this is a happy ending until you read the story further and realise that her black employee was sitting at the back of the bakkie and unfortunately did not survive.”</p><p class=\"p1\"></p><p class=\"p1\">Upon reading this, I was compelled to ask: How did this man’s death affect his family (supposing he had one)? Is it possible that he could also have survived the collision if he had been allowed to sit in the front seat with the dog? </p>",
+   "external": 0,
+   "performances": [
+    {
+     "date": "2027-01-12 19:30:00",
+     "ticketsleft": 42
+    },
+    {
+     "date": "2027-01-13 19:30:00",
+     "ticketsleft": 42
+    },
+    {
+     "date": "2027-01-14 19:30:00",
+     "ticketsleft": 42
+    },
+    {
+     "date": "2027-01-15 19:30:00",
+     "ticketsleft": 42
+    },
+    {
+     "date": "2027-01-16 19:30:00",
+     "ticketsleft": 42
+    },
+    {
+     "date": "2027-01-19 19:30:00",
+     "ticketsleft": 42
+    },
+    {
+     "date": "2027-01-20 19:30:00",
+     "ticketsleft": 42
+    },
+    {
+     "date": "2027-01-21 19:30:00",
+     "ticketsleft": 42
+    },
+    {
+     "date": "2027-01-22 19:30:00",
+     "ticketsleft": 42
+    },
+    {
+     "date": "2027-01-23 19:30:00",
+     "ticketsleft": 42
+    }
+   ],
+   "showimages": [
+    {
+     "showimage_uid": 40,
+     "file": "SCOTT Plain Poster - Final.JPG",
+     "featured": 1
+    },
+    {
+     "showimage_uid": 41,
+     "file": "IMG_3754.JPG",
+     "featured": 0
+    }
+   ]
+  }
+ ]
+}

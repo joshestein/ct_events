@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { before, describe, it, type TestContext } from "node:test";
+import { parseShow, type AntiqueShow } from "../src/adapters/antique.ts";
 import { artscape, parseArtscapeDetail, parseArtscapeEvent, type TribeEvent } from "../src/adapters/artscape.ts";
 import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
 import { parseZeitzDetail, parseZeitzList, zeitz } from "../src/adapters/zeitz.ts";
@@ -465,6 +466,32 @@ describe("Galileo", async () => {
       url.endsWith("/page/2/") ? new Response(null, { status: 500 }) : new Response(page),
     );
     await assert.rejects(galileo.list(ctx), { status: 500 });
+  });
+});
+
+describe("Antique", async () => {
+  // Captured on 2026-12-07, cut to the fields the adapter reads
+  const { data } = JSON.parse(await fixture("antique-widget.json")) as { data: AntiqueShow[] };
+  const shows = data.map(parseShow);
+
+  it("reads every show with its performances as Sessions", () => {
+    assert.equal(shows.length, 3);
+    assertWellFormed(shows);
+    const stacey = shows[0]!;
+    assert.deepEqual(
+      [stacey.title, stacey.firstDate, stacey.lastDate, stacey.sessions.length, stacey.sessions[0]],
+      ["Stacey's Bay", "2026-12-01", "2026-12-12", 6, "2026-12-08T17:30:00.000Z"],
+    );
+    assert.equal(stacey.url, "https://theantique.co.za/show/staceysbay");
+    assert.match(stacey.image!, /^https:\/\/theantique\.co\.za\/thumb\/upload\/theantique\/showimage\/file\/31_/);
+  });
+
+  it("is Sold Out only when every counted performance has no tickets left", () => {
+    const show = data[0]!;
+    const none = show.performances.map((p) => ({ ...p, ticketsleft: 0 }));
+    assert.equal(shows[0]!.soldOut, false);
+    assert.equal(parseShow({ ...show, performances: none }).soldOut, true);
+    assert.equal(parseShow({ ...show, performances: none, external: 1 }).soldOut, false);
   });
 });
 
