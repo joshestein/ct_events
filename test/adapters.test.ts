@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { before, describe, it, type TestContext } from "node:test";
 import { artscape, parseArtscapeDetail, parseArtscapeEvent, type TribeEvent } from "../src/adapters/artscape.ts";
 import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
-import { parseZeitzDetail, parseZeitzList } from "../src/adapters/zeitz.ts";
+import { parseZeitzDetail, parseZeitzList, zeitz } from "../src/adapters/zeitz.ts";
 import { parsePrice } from "../src/text.ts";
 import { parseLumaDetail, parseLumaEntry, type LumaDetail, type LumaEntry } from "../src/adapters/luma.ts";
 import { fetchSource } from "../src/adapters/index.ts";
@@ -251,6 +251,42 @@ describe("Zeitz MOCAA", async () => {
     const sala = byTitle("SALA");
     assert.deepEqual([sala.ongoing, sala.firstDate, sala.lastDate], [true, "2023-12-15", "2027-12-19"]);
     assert.equal(byTitle("Children’s Summer Holiday Programme: Teen").ongoing, false);
+  });
+
+  const ctx = { dataDir: "", window: { from: new Date("2026-12-07"), to: new Date("2026-12-15") } };
+
+  it("follows the current/upcoming grid through its final page", async (t) => {
+    const first =
+      '<div data-zeitz-grid="exhibitions" data-per-page="12">' +
+      (await fixture("zeitz-list.html")) +
+      '<script>var zeitzExhibitionsData = {"nonce":"test-nonce"};</script>';
+    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+      if (url.endsWith("/exhibitions-and-events/")) return new Response(first);
+      assert.equal(url, "https://zeitzmocaa.museum/wp-admin/admin-ajax.php");
+      assert.equal(init.method, "POST");
+      const params = new URLSearchParams(String(init.body));
+      assert.deepEqual(Object.fromEntries(params), {
+        action: "zeitz_load_exhibitions",
+        nonce: "test-nonce",
+        type: "exhibition",
+        post_type: "exhibition",
+        period: "current-upcoming",
+        per_page: "12",
+        page: "2",
+      });
+      return Response.json({
+        success: true,
+        data: {
+          page: 2,
+          total: 13,
+          hasMore: false,
+          html: await fixture("zeitz-list-page2.html"),
+        },
+      });
+    });
+    const listed = await zeitz.list(ctx);
+    assert.equal(listed.length, 12);
+    assert.equal(listed.at(-1)?.title, "SELECTIONS FROM THE COLLECTION");
   });
 
   it("turns one day with a start time into a Session", async () => {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getJson, getText } from "../http.ts";
+import { getJson, getText, request } from "../http.ts";
 import { DESCRIPTION_MAX, decodeEntities, htmlToText, truncate } from "../text.ts";
 import { daysBetween, fromLocalDateTime, parseClock, parseLocalDate, toLocalDate } from "../time.ts";
 import type { Event, Source } from "../types.ts";
@@ -14,12 +14,47 @@ const ONGOING_AFTER_DAYS = 7;
 
 const Post = z.object({ content: z.object({ rendered: z.string() }) });
 
+const GridPage = z.object({
+  success: z.literal(true),
+  data: z.object({ html: z.string(), page: z.number().int(), total: z.number().int(), hasMore: z.boolean() }),
+});
+
 export type ZeitzDetail = Pick<Event, "description" | "sessions" | "times">;
 
 export const zeitz: Source = {
   id: "zeitz",
   name: "Zeitz MOCAA",
-  list: async () => parseZeitzList(await getText(LISTING)),
+  list: async () => {
+    const html = await getText(LISTING);
+    const events = parseZeitzList(html);
+    if (!html.includes('class="zeitz-grid__load-more"')) return events;
+
+    const nonce = /var zeitzExhibitionsData\s*=\s*\{[^;]*?"nonce"\s*:\s*"([^"]+)"/.exec(html)?.[1];
+    const perPage = /data-zeitz-grid="exhibitions"[^>]*data-per-page="(\d+)"/.exec(html)?.[1];
+    if (!nonce || !perPage) throw new Error("Zeitz: missing grid pagination settings");
+    for (let page = 2; ; page++) {
+      const body = new URLSearchParams({
+        action: "zeitz_load_exhibitions",
+        period: "current-upcoming",
+        type: "exhibition",
+        post_type: "exhibition",
+        nonce,
+        per_page: perPage,
+        page: String(page),
+      });
+      const response = await request(`${BASE}/wp-admin/admin-ajax.php`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: body.toString(),
+      });
+      const { data } = GridPage.parse(await response.json());
+      const morePagesExpected = page * Number(perPage) < data.total;
+      if (data.page !== page || data.hasMore !== morePagesExpected)
+        throw new Error(`Zeitz: inconsistent pagination on page ${page}`);
+      events.push(...parseZeitzList(data.html));
+      if (!data.hasMore) return events;
+    }
+  },
   detail: {
     fields: ["description", "sessions", "times"],
     fetch: async (event) => {
