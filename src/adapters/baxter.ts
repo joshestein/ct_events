@@ -1,6 +1,6 @@
 import { getText } from "../http.ts";
 import { DESCRIPTION_MAX, decodeEntities, htmlToText, parsePrice, truncate } from "../text.ts";
-import { toLocalDate } from "../time.ts";
+import { parseLocalDate, toLocalDate } from "../time.ts";
 import type { Event, Source } from "../types.ts";
 
 // Drupal site. The list page has every Upcoming production (~20) with dates and a summary. Times and price are
@@ -42,7 +42,7 @@ export function parseBaxterList(html: string): Event[] {
     if (!title || !from) throw new Error(`Baxter: unreadable list entry ${path}`);
     const image = /<img[^>]*src="([^"]+)"/.exec(article)?.[1];
     const summary = /field--name-body[^>]*>(.*?)<\/div>/s.exec(article)?.[1] ?? "";
-    const firstDate = parseDate(from);
+    const firstDate = parseLocalDate(from);
     return {
       id: path.replace(/^\/events\//, ""),
       source: "baxter",
@@ -51,7 +51,7 @@ export function parseBaxterList(html: string): Event[] {
       area: "Rondebosch",
       sessions: [],
       firstDate,
-      lastDate: to ? parseDate(to) : firstDate,
+      lastDate: to ? parseLocalDate(to) : firstDate,
       times: null,
       ongoing: false,
       price: null,
@@ -76,29 +76,6 @@ export function parseBaxterDetail(html: string): BaxterDetail {
     price: priceFact ? parsePrice(priceFact) : null,
     times: times.length ? times.map((t) => t.replace(/^times?:\s*/i, "")).join(". ") : null,
   };
-}
-
-const MONTHS = [
-  "january",
-  "february",
-  "march",
-  "april",
-  "may",
-  "june",
-  "july",
-  "august",
-  "september",
-  "october",
-  "november",
-  "december",
-];
-
-/** "4 December 2026" -> "2026-12-04" */
-function parseDate(text: string): string {
-  const m = /(\d{1,2})\s+([a-z]+)\s+(\d{4})/i.exec(text);
-  const month = m ? MONTHS.indexOf(m[2]!.toLowerCase()) + 1 : 0;
-  if (!m || month === 0) throw new Error(`Baxter: unreadable date "${text}"`);
-  return `${m[3]}-${String(month).padStart(2, "0")}-${m[1]!.padStart(2, "0")}`;
 }
 
 /** Inner HTML of the first <div> whose class contains `className`, with nested divs */
