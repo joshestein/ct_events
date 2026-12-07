@@ -44,8 +44,10 @@ const byTitle = (a: Item, b: Item) => a.listing.title.localeCompare(b.listing.ti
 
 export function kindOf(event: Event): Kind {
   if (event.ongoing) return "ongoing";
-  if (event.source === "quicket" && !event.sessions.length && event.firstDate !== event.lastDate) return "datesOnly";
-  if (daysBetween(event.firstDate, event.lastDate) <= RUN_MIN_DAYS) return "single";
+  // A short Quicket event with no schedule. A longer one is a Run: it gets New, Closing and Still running.
+  const span = daysBetween(event.firstDate, event.lastDate);
+  if (span <= RUN_MIN_DAYS)
+    return event.source === "quicket" && !event.sessions.length && span > 0 ? "datesOnly" : "single";
   // A weekly quiz listed as one Event with many dates is not a Run: each week is a separate choice
   const dates = localDates(event.sessions);
   return dates.slice(1).every((d, i) => daysBetween(dates[i]!, d) <= RUN_MAX_GAP_DAYS) ? "run" : "single";

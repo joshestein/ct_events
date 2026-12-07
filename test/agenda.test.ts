@@ -123,15 +123,30 @@ describe("buildAgenda", () => {
   it("lists a multi-day Quicket event with no schedule once, under Dates only in both outputs", () => {
     const agenda = buildAgenda(
       sources,
-      [event({ sessions: [], firstDate: "2026-11-15", lastDate: "2026-12-20" })],
+      [event({ sessions: [], firstDate: "2026-11-29", lastDate: "2026-12-04" })],
       now,
     );
     assert.equal(agenda.datesOnly.length, 1);
     assert.equal(agenda.days.length + agenda.stillRunning.length, 0);
     for (const output of [render(agenda, sources, [], now), renderMarkdown(agenda, sources, now)]) {
       assert.match(output, /Dates only/);
-      assert.match(output, /15 Nov to 20 Dec. session times unavailable/);
+      assert.match(output, /29 Nov to 4 Dec. session times unavailable/);
     }
+  });
+
+  it("treats a long Quicket event with no schedule as a Run", () => {
+    const long = event({ title: "Long", sessions: [], firstDate: "2026-11-01", lastDate: "2027-01-31" });
+    const closing = event({ id: "2", title: "Closing", sessions: [], firstDate: "2026-11-01", lastDate: "2026-12-10" });
+    const agenda = buildAgenda(sources, [long, closing], now);
+    assert.equal(agenda.datesOnly.length, 0);
+    assert.deepEqual(
+      agenda.stillRunning.map((i) => i.listing.title),
+      ["Long"],
+    );
+    assert.deepEqual(
+      agenda.days.flatMap((d) => d.items).map((i) => [i.listing.title, i.marks]),
+      [["Closing", ["Closing"]]],
+    );
   });
 
   it("shows a New Ongoing Event in its own section", () => {
