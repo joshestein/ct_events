@@ -5,17 +5,10 @@ import type { Snapshot, SourceId } from "./types.ts";
 /** Last good Snapshot per Source. A failed fetch leaves the previous file in place. */
 export async function loadSnapshot(dataDir: string, id: SourceId): Promise<Snapshot | null> {
   const path = join(dataDir, `${id}.json`);
-  let text: string;
   try {
-    text = await readFile(path, "utf8");
+    return JSON.parse(await readFile(path, "utf8")) as Snapshot;
   } catch (err) {
     if (err instanceof Error && "code" in err && err.code === "ENOENT") return null;
-    throw err;
-  }
-  // A corrupt file must not take down the whole page: treat it like a missing one
-  try {
-    return JSON.parse(text) as Snapshot;
-  } catch (err) {
     console.error(`${path}: unreadable snapshot, ignoring`, err);
     return null;
   }
