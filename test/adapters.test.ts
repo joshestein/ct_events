@@ -335,7 +335,10 @@ describe("Kirstenbosch", async () => {
   const concerts = parseConcerts(season!);
 
   it("reads one Event per row of the season table", () => {
-    assert.equal(concerts.length, 18);
+    assert.equal(concerts.length, 19);
+    const carnival = concerts.find((c) => c.title.includes("Carnival of the Animals"));
+    assert.equal(carnival?.firstDate, "2027-02-07");
+    assert.deepEqual(carnival.sessions, ["2027-02-07T15:30:00.000Z"]);
     assertWellFormed(concerts);
     assert.equal(concerts[2]!.title, "Kirstenbosch Summer Sunset Concert: Mandisi Dyantyis");
     assert.match(concerts[2]!.description, /^Join Mandisi Dyantyis at Kirstenbosch/);

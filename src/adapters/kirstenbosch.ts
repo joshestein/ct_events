@@ -40,12 +40,12 @@ export function parseConcerts(post: SanbiPost): Event[] {
       .split(/<td\b/)
       .slice(1)
       .map((cell) => cell.slice(cell.indexOf(">") + 1));
-    const date = /(\d{2})\/(\d{2})\/(\d{4})/.exec(who);
+    const date = /\b(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})\b/.exec(who);
     // The header row has no date
     if (!date) return [];
     const artist = htmlToText(/<strong>(.*?)<\/strong>/s.exec(who)?.[1] ?? "");
     const description = htmlToText(about);
-    const day = `${date[3]}-${date[2]}-${date[1]}`;
+    const day = `${date[3]}-${date[2]!.padStart(2, "0")}-${date[1]!.padStart(2, "0")}`;
     // The wording varies ("music from 17:15", "take the stage at 17:15"), but the first time after the gate time
     // is the start
     const start = /\b(\d{1,2})[:h](\d{2})\b/.exec(description.replace(/gates? open at \d{1,2}[:h]\d{2}/i, ""));
