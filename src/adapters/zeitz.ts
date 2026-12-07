@@ -26,7 +26,8 @@ export const zeitz: Source = {
   list: async () => {
     const html = await getText(LISTING);
     const events = parseZeitzList(html);
-    if (!html.includes('class="zeitz-grid__load-more"')) return events;
+    const buttons = html.matchAll(/<button\b[^>]*?\sclass\s*=\s*(["'])(.*?)\1/gis);
+    if (!Array.from(buttons).some((button) => button[2]!.split(/\s+/).includes("zeitz-grid__load-more"))) return events;
 
     const nonce = /var zeitzExhibitionsData\s*=\s*\{[^;]*?"nonce"\s*:\s*"([^"]+)"/.exec(html)?.[1];
     const perPage = /data-zeitz-grid="exhibitions"[^>]*data-per-page="(\d+)"/.exec(html)?.[1];

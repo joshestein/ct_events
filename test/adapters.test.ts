@@ -260,7 +260,10 @@ describe("Zeitz MOCAA", async () => {
   it("follows the current/upcoming grid through its final page", async (t) => {
     const first =
       '<div data-zeitz-grid="exhibitions" data-per-page="12">' +
-      (await fixture("zeitz-list.html")) +
+      (await fixture("zeitz-list.html")).replace(
+        'class="zeitz-grid__load-more"',
+        'class="button zeitz-grid__load-more active"',
+      ) +
       '<script>var zeitzExhibitionsData = {"nonce":"test-nonce"};</script>';
     t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
       if (url.endsWith("/exhibitions-and-events/")) return new Response(first);
