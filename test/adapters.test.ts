@@ -289,6 +289,11 @@ describe("Zeitz MOCAA", async () => {
     assert.equal(listed.at(-1)?.title, "SELECTIONS FROM THE COLLECTION");
   });
 
+  it("uses the artwork URL for eager and lazy-loaded cards", () => {
+    assert.match(byTitle("SHAKE THE SILO").image!, /^https:.*TheParty/);
+    assert.match(byTitle("Children’s Summer Holiday Programme: Junior").image!, /^https:.*Junior-Art-Explorers/);
+  });
+
   it("turns one day with a start time into a Session", async () => {
     const party = byTitle("SHAKE THE SILO");
     const detail = parseZeitzDetail(await content("zeitz-event.json"), party);

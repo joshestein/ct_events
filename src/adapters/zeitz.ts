@@ -105,7 +105,7 @@ export function parseZeitzList(html: string): Event[] {
         description: "",
         category: category ? category[0] + category.slice(1).toLowerCase() : null,
         url,
-        image: field(/<img[^>]*src="([^"]+)"[^>]*class="zeitz-card__image"/),
+        image: field(/<img[^>]*\sdata-lazy-src="([^"]+)"/) ?? field(/<img[^>]*\ssrc="([^"]+)"/),
       } satisfies Event,
     ];
   });
