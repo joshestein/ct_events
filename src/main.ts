@@ -7,6 +7,12 @@ import { loadSnapshot, saveSnapshot, writeAtomic } from "./store.ts";
 import { DAY, UPCOMING_DAYS } from "./time.ts";
 import type { Snapshot } from "./types.ts";
 
+try {
+  process.loadEnvFile();
+} catch (err) {
+  if (!(err instanceof Error && "code" in err && err.code === "ENOENT")) throw err;
+}
+
 const dataDir = process.env.EVENTS_DATA_DIR ?? "data";
 const outDir = process.env.EVENTS_OUT_DIR ?? "dist";
 
