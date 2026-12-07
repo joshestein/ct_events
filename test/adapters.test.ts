@@ -1,10 +1,10 @@
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
-import { describe, it } from "node:test";
+import { before, describe, it, type TestContext } from "node:test";
 import { parseBaxterDetail, parseBaxterList, parsePrice } from "../src/adapters/baxter.ts";
 import { parseLumaDetail, parseLumaEntry, type LumaDetail, type LumaEntry } from "../src/adapters/luma.ts";
 import { fetchSource } from "../src/adapters/index.ts";
-import { parseQuicketEvent, quicket } from "../src/adapters/quicket.ts";
+import { parseQuicketEvent, quicket, retryDelaysMs } from "../src/adapters/quicket.ts";
 import type { Event } from "../src/types.ts";
 
 // Real responses captured on 2026-12-01. JSON fixtures are cut to the fields the adapters consume.
@@ -101,32 +101,73 @@ describe("Quicket", () => {
     assert.deepEqual(event.sessions, ["2026-12-05T20:00:00.000Z"]);
     assert.equal(event.lastDate, "2026-12-05");
   });
-  it("fetches every page and rejects partial or repeated pages", async (t) => {
-    const old = process.env.QUICKET_API_KEY;
-    process.env.QUICKET_API_KEY = "test-key";
-    t.after(() => {
-      if (old === undefined) delete process.env.QUICKET_API_KEY;
-      else process.env.QUICKET_API_KEY = old;
-    });
-    let failure = false;
-    let duplicate = false;
-    t.mock.method(globalThis, "fetch", async (url: URL) => {
-      assert.equal(url.hostname, "api.quicket.co.za");
-      assert.equal(url.searchParams.get("api_key"), "test-key");
-      const page = Number(url.searchParams.get("page"));
-      if (failure && page === 2) return new Response("", { status: 403 });
-      return Response.json({ results: [{ ...apiEvent, id: duplicate ? 1 : page }], pages: 2, records: 2 });
-    });
+  it("accepts a record without schedules or locality keys", () => {
+    const { schedules: _, ...noSchedules } = apiEvent;
+    assert.ok(parseQuicketEvent(noSchedules));
+    const { locality: __, ...noLocality } = apiEvent;
+    assert.equal(parseQuicketEvent(noLocality), null);
+  });
+  describe("list", () => {
+    type Reply = (page: number, call: number) => Response;
     const ctx = { dataDir: "", window: { from: new Date(), to: new Date() } };
-    assert.deepEqual(
-      (await quicket.list(ctx)).map((e) => e.id),
-      ["1", "2"],
-    );
-    failure = true;
-    await assert.rejects(quicket.list(ctx), { message: "Quicket page 2: HTTP 403" });
-    failure = false;
-    duplicate = true;
-    await assert.rejects(quicket.list(ctx), /Duplicate Quicket/);
+    const pageOf = (results: unknown[], records = 2) => Response.json({ results, pages: 2, records });
+    const normal: Reply = (page) => pageOf([{ ...apiEvent, id: page }]);
+    const ids = async () => (await quicket.list(ctx)).map((e) => e.id);
+
+    before(() => {
+      process.env.QUICKET_API_KEY = "test-key";
+      retryDelaysMs.fill(0);
+    });
+
+    /** Mocks the API for one test. Returns a count of the requests so far. */
+    function mockApi(t: TestContext, reply: Reply) {
+      let calls = 0;
+      t.mock.method(console, "warn", () => {});
+      t.mock.method(globalThis, "fetch", async (url: URL) => {
+        assert.equal(url.hostname, "api.quicket.co.za");
+        assert.equal(url.searchParams.get("api_key"), "test-key");
+        return reply(Number(url.searchParams.get("page")), ++calls);
+      });
+      return () => calls;
+    }
+
+    it("fetches every page", async (t) => {
+      mockApi(t, normal);
+      assert.deepEqual(await ids(), ["1", "2"]);
+    });
+
+    it("retries a page after a server error", async (t) => {
+      mockApi(t, (page, call) => (page === 2 && call === 2 ? new Response("", { status: 503 }) : normal(page, call)));
+      assert.deepEqual(await ids(), ["1", "2"]);
+    });
+
+    it("does not retry a refusal", async (t) => {
+      const calls = mockApi(t, (page, call) => (page === 2 ? new Response("", { status: 403 }) : normal(page, call)));
+      await assert.rejects(quicket.list(ctx), { message: "Quicket page 2: HTTP 403" });
+      assert.equal(calls(), 2);
+    });
+
+    it("skips an event repeated on the next page and accepts changed totals", async (t) => {
+      mockApi(t, (page) => pageOf([{ ...apiEvent, id: 1 }], page === 1 ? 2 : 3));
+      assert.deepEqual(await ids(), ["1"]);
+    });
+
+    it("skips a bad record", async (t) => {
+      const bad = { ...apiEvent, id: 99, endDate: "2026-11-01T00:00:00" };
+      mockApi(t, (page) => pageOf([{ ...apiEvent, id: page }, ...(page === 1 ? [bad] : [])]));
+      assert.deepEqual(await ids(), ["1", "2"]);
+    });
+
+    it("fails when many records are bad", async (t) => {
+      const bad = { ...apiEvent, endDate: "2026-11-01T00:00:00" };
+      mockApi(t, (page) => pageOf(Array.from({ length: 6 }, (_, i) => ({ ...bad, id: page * 10 + i }))));
+      await assert.rejects(quicket.list(ctx), /failed to parse/);
+    });
+
+    it("fails when many records are missing", async (t) => {
+      mockApi(t, (page) => pageOf([{ ...apiEvent, id: page }], 50));
+      await assert.rejects(quicket.list(ctx), /Incomplete Quicket listing/);
+    });
   });
 });
 
