@@ -22,6 +22,9 @@ An Event with Sessions over more than 7 days, with no more than 3 days between t
 **Ongoing**
 An Event with open dates but no start times, such as an exhibition. It has an end date, so a permanent collection is not an Event.
 
+**Dates Only**
+An Event over 2 to 8 days that the Source gives without start times, either as Sessions or as text. Only its date range is known. It is not Ongoing: it has start times, but the Source does not show them. A longer one is a Run.
+
 **Upcoming**
 Has a Session, or an open day, in the next 7 days.
 
