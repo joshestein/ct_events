@@ -1,0 +1,80 @@
+import type { Item } from "./agenda.ts";
+import { TIME_ZONE, fromLocalDateTime, toLocalDate } from "./time.ts";
+import type { Listing } from "./types.ts";
+
+// Labels shared by the HTML page and events.md
+
+const clockFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const weekdayFormat = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, weekday: "short" });
+const weekdayLongFormat = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, weekday: "long" });
+const dayFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TIME_ZONE,
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+const shortDateFormat = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, day: "numeric", month: "short" });
+
+const noon = (date: string) => new Date(fromLocalDateTime(`${date}T12:00:00`));
+
+export const clock = (iso: string | Date) => clockFormat.format(new Date(iso));
+/** "2026-12-04" -> "Fri 4 Dec" */
+export const dayLabel = (date: string) => dayFormat.format(noon(date));
+/** "2026-12-04" -> "Friday" */
+export const weekdayLong = (date: string) => weekdayLongFormat.format(noon(date));
+/** "2026-12-04" -> "4 Dec" */
+export const shortDate = (date: string) => shortDateFormat.format(noon(date));
+
+/** "4 Dec", or "4 Jan 2027" when the year is not the year of `from` */
+export const dateFrom = (from: string, date: string) =>
+  date.slice(0, 4) === from.slice(0, 4) ? shortDate(date) : `${shortDate(date)} ${date.slice(0, 4)}`;
+
+/** Above this many days, list the times once instead of per day */
+const SPELLED_OUT_DAYS = 3;
+
+/**
+ * "19:30", "14:00 + 19:30", "Thu 19:30, Fri 19:30, Sat 14:00 + 19:30" when Sessions are on a few days,
+ * or "6 days, 10:00 + 14:00" when they are on most days
+ */
+export function sessionsLabel(item: Item): string {
+  const byDate = Map.groupBy(item.sessions, (s) => toLocalDate(s));
+  const times = (sessions: string[]) => sessions.map(clock).join(" + ");
+  if (byDate.size <= 1) return times(item.sessions);
+  if (byDate.size > SPELLED_OUT_DAYS) {
+    return `${byDate.size} days, ${[...new Set(item.sessions.map(clock))].sort().join(" + ")}`;
+  }
+  return [...byDate].map(([date, sessions]) => `${weekdayFormat.format(noon(date))} ${times(sessions)}`).join(", ");
+}
+
+/** Everything about when: Sessions, free-text times, and the dates of a Run or Ongoing Event */
+export function whenLabel(item: Item): string {
+  const { listing } = item;
+  const parts = [item.sessions.length ? sessionsLabel(item) : listing.times];
+  // Without Sessions in the window, the date range is all we know: a weekday list would claim every day
+  if (item.kind !== "single" || (!item.sessions.length && listing.firstDate !== listing.lastDate)) {
+    parts.push(`${shortDate(listing.firstDate)} to ${dateFrom(listing.firstDate, listing.lastDate)}`);
+  }
+  return parts.filter(Boolean).join(". ");
+}
+
+export function priceLabel(price: Listing["price"]): string | null {
+  if (!price) return null;
+  const rand = (n: number) => `R${Number.isInteger(n) ? n : n.toFixed(2)}`;
+  if (price.max === 0) return "Free";
+  if (price.min === price.max) return rand(price.min);
+  return `${price.min === 0 ? "Free" : rand(price.min)}-${rand(price.max)}`;
+}
+
+export const placeLabel = (listing: Listing) => [listing.venue, listing.area].filter(Boolean).join(", ");
+
+/** New, Closing and Sold Out */
+export const marksLabel = (item: Item) => [...item.marks, ...(item.listing.soldOut ? ["Sold Out"] : [])];
+
+/** "Baxter Theatre, Rondebosch, until 2 Jan" for the Still running list */
+export const untilLabel = (listing: Listing, from: string) =>
+  [placeLabel(listing), `until ${dateFrom(from, listing.lastDate)}`].filter(Boolean).join(", ");
