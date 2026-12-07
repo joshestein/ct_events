@@ -93,5 +93,3 @@ handle_path /events/* {
 ## Old data warning on the page
 
 A Source's fetch failed, and the page shows its last good data. Find the error with `journalctl -u events.service -n 50`.
-
-Quicket keeps its Algolia search key in `quicket-algolia.json` in the data dir. It reads a new key from quicket.co.za only when Algolia refuses the saved one. quicket.co.za sometimes returns 403 to Node. If it does that for a key refresh, write the file by hand: `{"appId":"…","key":"…","index":"products"}` (the values are `algoliaAppId`, `algoliaKey`, `algoliaIndex` in the site's `main.*.js`).
