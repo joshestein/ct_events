@@ -299,12 +299,16 @@ describe("Zeitz MOCAA", async () => {
     const detail = parseZeitzDetail(await content("zeitz-event.json"), party);
     assert.deepEqual([detail.sessions, detail.times], [["2027-02-20T18:00:00.000Z"], null]);
     assert.match(detail.description, /^Zeitz MOCAA presents SHAKE THE SILO/);
+    assert.deepEqual(detail.price, { min: 1500, max: 1500 });
   });
 
   it("keeps the time range as text over several days", async () => {
     const teens = byTitle("Children’s Summer Holiday Programme: Teen");
     const detail = parseZeitzDetail(await content("zeitz-exhibition.json"), teens);
     assert.deepEqual([detail.sessions, detail.times], [[], "10 am–1 pm"]);
+    assert.deepEqual(detail.price, { min: 100, max: 150 });
+    const withAdultFee = "<p>Entry for Non-members<br>R150 per child. Adult admission is R350.</p>";
+    assert.deepEqual(parseZeitzDetail(withAdultFee, teens).price, { min: 150, max: 150 });
   });
 });
 

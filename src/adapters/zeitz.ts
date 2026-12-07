@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getJson, getText, request } from "../http.ts";
-import { DESCRIPTION_MAX, decodeEntities, htmlToText, truncate } from "../text.ts";
+import { DESCRIPTION_MAX, decodeEntities, htmlToText, parsePrice, truncate } from "../text.ts";
 import { daysBetween, fromLocalDateTime, parseClock, parseLocalDate, toLocalDate } from "../time.ts";
 import type { Event, Source } from "../types.ts";
 
@@ -19,7 +19,7 @@ const GridPage = z.object({
   data: z.object({ html: z.string(), page: z.number().int(), total: z.number().int(), hasMore: z.boolean() }),
 });
 
-export type ZeitzDetail = Pick<Event, "description" | "sessions" | "times">;
+export type ZeitzDetail = Pick<Event, "description" | "sessions" | "times" | "price">;
 
 export const zeitz: Source = {
   id: "zeitz",
@@ -56,7 +56,7 @@ export const zeitz: Source = {
     }
   },
   detail: {
-    fields: ["description", "sessions", "times"],
+    fields: ["description", "sessions", "times", "price"],
     fetch: async (event) => {
       // The card links to /event/<slug>/ or /exhibition/<slug>/; the REST route has the same type name
       const type = new URL(event.url).pathname.split("/")[1];
@@ -114,6 +114,23 @@ export function parseZeitzList(html: string): Event[] {
 /** "10 am–1 pm" or "8 pm - 2 am", the first time range in the text */
 const TIME_RANGE = /(\d{1,2}(?::\d{2})?\s?[ap]\.?m\.?)\s?[–-]\s?(\d{1,2}(?::\d{2})?\s?[ap]\.?m\.?)/i;
 
+/** Each entry tier starts with the participant fee. Later amounts can be for accompanying adults. */
+function admissionPrice(html: string): Event["price"] {
+  const prices = [];
+  for (const block of html.matchAll(/<(p|h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    const text = htmlToText(block[2]!);
+    const fee =
+      /^(?:entry for\b[^.!?]*?|contribution|admission|ticket price)\s*:?\s*\b((?:ZAR|R)\s*\d[\d,]*(?:\.\d+)?|free\b)/i.exec(
+        text,
+      )?.[1];
+    if (fee) {
+      const price = parsePrice(fee.toUpperCase());
+      if (price) prices.push(price.min);
+    }
+  }
+  return prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null;
+}
+
 export function parseZeitzDetail(contentHtml: string, event: Event): ZeitzDetail {
   const text = htmlToText(contentHtml);
   const range = event.ongoing ? null : TIME_RANGE.exec(text);
@@ -122,6 +139,7 @@ export function parseZeitzDetail(contentHtml: string, event: Event): ZeitzDetail
   const oneDay = event.firstDate === event.lastDate;
   return {
     description: truncate(text, DESCRIPTION_MAX),
+    price: admissionPrice(contentHtml),
     sessions: oneDay && start ? [new Date(fromLocalDateTime(`${event.firstDate}T${start}:00`)).toISOString()] : [],
     times: range && !(oneDay && start) ? `${range[1]}–${range[2]}` : null,
   };
