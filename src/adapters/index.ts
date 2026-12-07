@@ -24,7 +24,7 @@ export async function fetchSource(source: Source, ctx: FetchContext, previous: E
   return mapLimit(events, 4, async (event) => {
     const prev = known.get(event.id);
     const cached: Partial<Event> | null =
-      prev && !detail.refresh?.(event, ctx.window)
+      prev && !detail.refresh?.(event, ctx.window, prev)
         ? Object.fromEntries(detail.fields.map((field) => [field, prev[field]]))
         : null;
     return { ...event, ...(cached ?? (await detail.fetch(event))) };

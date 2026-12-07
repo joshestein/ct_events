@@ -54,7 +54,7 @@ export type Source = {
   detail?: {
     fields: readonly (keyof Event)[];
     fetch: (event: Event) => Promise<Partial<Event>>;
-    refresh?: (event: Event, window: TimeWindow) => boolean;
+    refresh?: (event: Event, window: TimeWindow, previous: Event) => boolean;
   };
 };
 

@@ -294,6 +294,22 @@ describe("Zeitz MOCAA", async () => {
     assert.match(byTitle("Children’s Summer Holiday Programme: Junior").image!, /^https:.*Junior-Art-Explorers/);
   });
 
+  it("refreshes postponed sessions and backfills prices in existing snapshots", async (t) => {
+    const party = byTitle("SHAKE THE SILO");
+    const html = await content("zeitz-event.json");
+    const current = { ...party, ...parseZeitzDetail(html, party) };
+    t.mock.method(globalThis, "fetch", () => Response.json({ content: { rendered: html } }));
+    const source = { ...zeitz, list: async () => [party] };
+    const previous = {
+      ...current,
+      firstDate: "2026-12-10",
+      lastDate: "2026-12-10",
+      sessions: ["2026-12-10T18:00:00.000Z"],
+    };
+    assert.deepEqual(await fetchSource(source, ctx, [previous]), [current]);
+    assert.deepEqual(await fetchSource(source, ctx, [{ ...current, price: null }]), [current]);
+  });
+
   it("turns one day with a start time into a Session", async () => {
     const party = byTitle("SHAKE THE SILO");
     const detail = parseZeitzDetail(await content("zeitz-event.json"), party);

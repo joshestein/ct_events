@@ -13,7 +13,6 @@ const VENUE = "Zeitz MOCAA";
 const ONGOING_AFTER_DAYS = 7;
 
 const Post = z.object({ content: z.object({ rendered: z.string() }) });
-
 const GridPage = z.object({
   success: z.literal(true),
   data: z.object({ html: z.string(), page: z.number().int(), total: z.number().int(), hasMore: z.boolean() }),
@@ -63,8 +62,11 @@ export const zeitz: Source = {
       const post = Post.parse(await getJson(`${BASE}/wp-json/wp/v2/${type}/${event.id}?_fields=content`));
       return parseZeitzDetail(post.content.rendered, event);
     },
-    // Times can change before an event. An exhibition's text does not matter once it is open.
-    refresh: (event, window) => !event.ongoing && event.firstDate <= toLocalDate(window.to),
+    refresh: (event, window, previous) =>
+      event.firstDate !== previous.firstDate ||
+      event.lastDate !== previous.lastDate ||
+      previous.price === null ||
+      (!event.ongoing && event.firstDate <= toLocalDate(window.to)),
   },
 };
 
