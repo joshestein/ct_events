@@ -339,6 +339,7 @@ describe("Zeitz MOCAA", async () => {
 describe("Kirstenbosch", async () => {
   // Captured on 2026-12-07: the 2026/27 season post and the archived 2025/26 single-column table
   const [season, lastSeason] = JSON.parse(await fixture("kirstenbosch-posts.json")) as SanbiPost[];
+  const window = { from: new Date(), to: new Date() };
   const concerts = parseConcerts(season!);
 
   it("finds the season after a full page of unrelated search hits", async (t) => {
@@ -349,9 +350,21 @@ describe("Kirstenbosch", async () => {
       const unrelated = Array.from({ length: 5 }, (_, id) => ({ ...season, id, title: { rendered: "Garden news" } }));
       return Response.json(page === 1 ? unrelated : [season], { headers: { "X-WP-TotalPages": "2" } });
     });
-    const events = await kirstenbosch.list({ dataDir: "", window: { from: new Date(), to: new Date() } });
+    const events = await kirstenbosch.list({ dataDir: "", window });
     assert.deepEqual(pages, [1, 2]);
     assert.deepEqual(events, concerts);
+  });
+
+  it("reads only the newest season post, ordered by date", async (t) => {
+    const urls: string[] = [];
+    t.mock.method(globalThis, "fetch", async (url: string) => {
+      urls.push(url);
+      return Response.json([season, lastSeason], { headers: { "X-WP-TotalPages": "3" } });
+    });
+    // The older season's format would throw if it were read
+    assert.deepEqual(await kirstenbosch.list({ dataDir: "", window }), concerts);
+    assert.equal(urls.length, 1);
+    assert.match(urls[0]!, /orderby=date&order=desc/);
   });
 
   it("reads one Event per row of the season table", () => {
@@ -362,7 +375,6 @@ describe("Kirstenbosch", async () => {
     assertWellFormed(concerts);
     assert.equal(concerts[2]!.title, "Kirstenbosch Summer Sunset Concert: Mandisi Dyantyis");
     assert.match(concerts[2]!.description, /^Join Mandisi Dyantyis at Kirstenbosch/);
-    assert.deepEqual(parseConcerts(lastSeason!), []);
   });
 
   it("rejects a partial season when a concert row has an unreadable date", () => {

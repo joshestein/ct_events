@@ -5,10 +5,12 @@ import { fromLocalDateTime } from "../time.ts";
 import type { Event, Source } from "../types.ts";
 
 // SANBI's WordPress. Each season of the Summer Sunset Concerts is one post with a table: a row per concert, with
-// the artist, a dd/mm/yyyy date, and the start time in the description. Other Kirstenbosch posts give dates
-// only in free text, so they are not read (see README "Sources").
+// the artist, a dd/mm/yyyy date, and the start time in the description. Only the newest season post is read:
+// older seasons use other table formats. Other Kirstenbosch posts give dates only in free text, so they are not
+// read (see README "Sources").
+// With `search`, WordPress orders by relevance unless told to order by date.
 const SEARCH =
-  "https://www.sanbi.org/wp-json/wp/v2/event?search=summer%20sunset%20concerts&per_page=5&_fields=id,link,title,content";
+  "https://www.sanbi.org/wp-json/wp/v2/event?search=summer%20sunset%20concerts&orderby=date&order=desc&per_page=5&_fields=id,link,title,content";
 const SERIES = "Kirstenbosch Summer Sunset Concert";
 
 const Post = z.object({
@@ -24,26 +26,22 @@ export const kirstenbosch: Source = {
   id: "kirstenbosch",
   name: "Kirstenbosch",
   list: async () => {
-    const events: Event[] = [];
-    const seen = new Set<number>();
     for (let page = 1; ; page++) {
       const response = await request(`${SEARCH}&page=${page}`);
       const totalPages = response.headers.get("X-WP-TotalPages");
       if (!totalPages || !/^\d+$/.test(totalPages)) throw new Error("SANBI search returned no valid page count");
-      for (const post of z.array(Post).parse(await response.json())) {
-        // Search also matches posts that only mention the series.
-        if (seen.has(post.id) || !/summer sunset concerts/i.test(decodeEntities(post.title.rendered))) continue;
-        seen.add(post.id);
-        events.push(...parseConcerts(post));
-      }
-      if (page >= Number(totalPages)) return events;
+      // Search also matches posts that only mention the series. The first season post is the newest.
+      const season = z
+        .array(Post)
+        .parse(await response.json())
+        .find((post) => /summer sunset concerts/i.test(decodeEntities(post.title.rendered)));
+      if (season) return parseConcerts(season);
+      if (page >= Number(totalPages)) throw new Error("Kirstenbosch: no Summer Sunset Concerts post");
     }
   },
 };
 
 export function parseConcerts(post: SanbiPost): Event[] {
-  // SANBI search also returns the archived 2025–26 season, which used a different table format.
-  if (post.id === 46687) return [];
   const rows = post.content.rendered.split(/<tr[\s>]/).slice(1);
   return rows.flatMap((row, index) => {
     if (!/<td\b/.test(row)) return [];
