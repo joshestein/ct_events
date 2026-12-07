@@ -17,6 +17,17 @@ Quicket reads all pages of the official event list and filters on Cape Town loca
 - New and Closing Runs and Ongoing Events get a full entry. Others show by title only.
 - `events.md` descriptions stop at 300 characters.
 
+## Quicket setup and cutover
+
+Set `QUICKET_API_KEY` in the service environment or in a private `.env` in the project directory.
+Before updating the running service, run this read-only check from the new checkout on the server with the same key and snapshot directory:
+
+```sh
+EVENTS_DATA_DIR=/var/lib/events node --env-file-if-exists=.env scripts/check-quicket.ts
+```
+
+Check the elapsed time against the service’s 15-minute limit and investigate missing events or sessions over the overlapping dates. Compare representative session starts and single-day fallback times with the public listings. The check leaves the last good snapshot intact. The daily job replaces it only after a complete successful refresh. If there is no date overlap, the check reports that coverage could not be verified.
+
 ## Local
 
 ```sh

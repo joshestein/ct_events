@@ -9,6 +9,9 @@ const OFFSET_MS = 2 * HOUR;
 /** See CONTEXT.md "Upcoming" */
 export const UPCOMING_DAYS = 7;
 
+/** The window a run fetches. One day more than Upcoming: a Snapshot is used until the next run. */
+export const fetchWindow = (now: Date) => ({ from: now, to: new Date(now.getTime() + (UPCOMING_DAYS + 1) * DAY) });
+
 /** "2026-10-27" in SAST, from a Date or an ISO string */
 export function toLocalDate(instant: Date | string): string {
   return new Date(new Date(instant).getTime() + OFFSET_MS).toISOString().slice(0, 10);

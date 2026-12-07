@@ -4,7 +4,7 @@ import { buildAgenda } from "./agenda.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { render } from "./render.ts";
 import { loadSnapshot, saveSnapshot, writeAtomic } from "./store.ts";
-import { DAY, UPCOMING_DAYS } from "./time.ts";
+import { fetchWindow } from "./time.ts";
 import type { Snapshot } from "./types.ts";
 
 try {
@@ -17,8 +17,7 @@ const dataDir = process.env.EVENTS_DATA_DIR ?? "data";
 const outDir = process.env.EVENTS_OUT_DIR ?? "dist";
 
 const now = new Date();
-// One day more than Upcoming: a Snapshot is used until the next run
-const window = { from: now, to: new Date(now.getTime() + (UPCOMING_DAYS + 1) * DAY) };
+const window = fetchWindow(now);
 
 let failed = false;
 const snapshots = await Promise.all(
