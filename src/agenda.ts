@@ -135,8 +135,12 @@ function merge(sources: Source[], found: Found[], today: string): Item[] {
       continue;
     }
     const kind = kindOf(event);
+    const availability = event.soldOutBySession;
+    const soldOut = availability
+      ? sessions.length > 0 && sessions.every((start) => availability[start])
+      : event.soldOut;
     const item: Item = {
-      listing: { ...event, links: [link] },
+      listing: { ...event, soldOut, links: [link] },
       kind,
       marks: kind === "run" || kind === "ongoing" ? marksOf(event, today) : [],
       sessions,

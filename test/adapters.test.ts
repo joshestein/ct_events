@@ -1,7 +1,8 @@
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { before, describe, it, type TestContext } from "node:test";
-import { parseShow, type AntiqueShow } from "../src/adapters/antique.ts";
+import { buildAgenda } from "../src/agenda.ts";
+import { antique, parseShow, type AntiqueShow } from "../src/adapters/antique.ts";
 import { artscape, parseArtscapeDetail, parseArtscapeEvent, type TribeEvent } from "../src/adapters/artscape.ts";
 import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
 import { parseZeitzDetail, parseZeitzList, zeitz } from "../src/adapters/zeitz.ts";
@@ -486,12 +487,19 @@ describe("Antique", async () => {
     assert.match(stacey.image!, /^https:\/\/theantique\.co\.za\/thumb\/upload\/theantique\/showimage\/file\/31_/);
   });
 
-  it("is Sold Out only when every counted performance has no tickets left", () => {
+  it("derives Sold Out from the Upcoming Sessions each time a Snapshot is shown", () => {
     const show = data[0]!;
-    const none = show.performances.map((p) => ({ ...p, ticketsleft: 0 }));
-    assert.equal(shows[0]!.soldOut, false);
-    assert.equal(parseShow({ ...show, performances: none }).soldOut, true);
-    assert.equal(parseShow({ ...show, performances: none, external: 1 }).soldOut, false);
+    const first = { ...show.performances[0]!, ticketsleft: 0 };
+    const nextWeek = { ...first, date: "2026-12-14 19:30:00", ticketsleft: 5 };
+    const current = { ...show, closes: "2026-12-14", performances: [first, nextWeek] };
+    const event = parseShow(current);
+    const badge = (e: Event, day: string) =>
+      buildAgenda([antique], [e], new Date(day)).days[0]!.items[0]!.listing.soldOut;
+    assert.equal(badge(event, "2026-12-07"), true);
+    assert.equal(badge(event, "2026-12-08"), false);
+    const unknown = { ...first, date: "2026-12-09 19:30:00", ticketsleft: null };
+    assert.equal(badge(parseShow({ ...current, performances: [first, unknown] }), "2026-12-07"), false);
+    assert.equal(badge(parseShow({ ...current, external: 1 }), "2026-12-07"), false);
   });
 });
 

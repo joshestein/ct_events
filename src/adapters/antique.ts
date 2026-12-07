@@ -42,22 +42,28 @@ export const antique: Source = {
 
 export function parseShow(show: AntiqueShow): Event {
   const image = show.showimages.find((i) => i.featured) ?? show.showimages[0];
-  // An external show sells elsewhere, so its count here means nothing
-  const counted = show.external ? [] : show.performances.filter((p) => p.ticketsleft !== null);
+  const soldOutBySession: Record<string, boolean> = {};
+  const sessions = show.performances.map((p) => {
+    const start = new Date(fromLocalDateTime(p.date.replace(" ", "T"))).toISOString();
+    // External bookings and unknown counts cannot confirm a sellout.
+    const soldOut = !show.external && p.ticketsleft !== null && p.ticketsleft <= 0;
+    soldOutBySession[start] = (soldOutBySession[start] ?? true) && soldOut;
+    return start;
+  });
   return {
     id: show.show_uid,
     source: "antique",
     title: show.show_name.trim(),
     venue: "The Antique Theatre",
     area: "Gardens",
-    sessions: show.performances.map((p) => new Date(fromLocalDateTime(p.date.replace(" ", "T"))).toISOString()),
+    sessions,
     firstDate: show.opens,
     lastDate: show.closes,
     times: null,
     ongoing: false,
     price: null,
-    // Past performances drop out of the feed, so these are the Upcoming ones
-    soldOut: counted.length > 0 && counted.every((p) => p.ticketsleft! <= 0),
+    soldOut: false,
+    soldOutBySession,
     description: truncate(htmlToText(show.description ?? ""), DESCRIPTION_MAX),
     category: show.genre,
     url: `${BASE}/show/${show.show_code}`,

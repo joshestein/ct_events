@@ -21,6 +21,8 @@ export type Event = {
   /** Rand. 0 is free. null when the Source does not say. */
   price: { min: number; max: number } | null;
   soldOut: boolean;
+  /** When present, the agenda derives Sold Out from the Upcoming Session starts. */
+  soldOutBySession?: Record<string, boolean>;
   /** Plain text */
   description: string;
   /** As the Source gives it. Shown, never filtered on. */
