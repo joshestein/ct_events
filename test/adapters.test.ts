@@ -4,6 +4,7 @@ import { before, describe, it, type TestContext } from "node:test";
 import { artscape, parseArtscapeDetail, parseArtscapeEvent, type TribeEvent } from "../src/adapters/artscape.ts";
 import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
 import { parseZeitzDetail, parseZeitzList, zeitz } from "../src/adapters/zeitz.ts";
+import { parseConcerts, type SanbiPost } from "../src/adapters/kirstenbosch.ts";
 import { parsePrice } from "../src/text.ts";
 import { parseLumaDetail, parseLumaEntry, type LumaDetail, type LumaEntry } from "../src/adapters/luma.ts";
 import { fetchSource } from "../src/adapters/index.ts";
@@ -325,6 +326,28 @@ describe("Zeitz MOCAA", async () => {
     assert.deepEqual(detail.price, { min: 100, max: 150 });
     const withAdultFee = "<p>Entry for Non-members<br>R150 per child. Adult admission is R350.</p>";
     assert.deepEqual(parseZeitzDetail(withAdultFee, teens).price, { min: 150, max: 150 });
+  });
+});
+
+describe("Kirstenbosch", async () => {
+  // Captured on 2026-12-07: the 2026/27 season post and the 2025/26 one, which has no table
+  const [season, lastSeason] = JSON.parse(await fixture("kirstenbosch-posts.json")) as SanbiPost[];
+  const concerts = parseConcerts(season!);
+
+  it("reads one Event per row of the season table", () => {
+    assert.equal(concerts.length, 18);
+    assertWellFormed(concerts);
+    assert.equal(concerts[2]!.title, "Kirstenbosch Summer Sunset Concert: Mandisi Dyantyis");
+    assert.match(concerts[2]!.description, /^Join Mandisi Dyantyis at Kirstenbosch/);
+    assert.deepEqual(parseConcerts(lastSeason!), []);
+  });
+
+  it("finds the start time in any wording, not the gate time", () => {
+    assert.ok(concerts.every((c) => c.sessions.length === 1));
+    // "Gates open at 16:00, with music from 17:15"
+    assert.equal(concerts[2]!.sessions[0], "2026-12-06T15:15:00.000Z");
+    // "... take the stage at 17:15"
+    assert.equal(concerts.find((c) => c.firstDate === "2027-03-21")!.sessions[0], "2027-03-21T15:15:00.000Z");
   });
 });
 

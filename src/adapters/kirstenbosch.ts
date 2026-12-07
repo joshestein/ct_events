@@ -1,0 +1,75 @@
+import { z } from "zod";
+import { getJson } from "../http.ts";
+import { DESCRIPTION_MAX, decodeEntities, htmlToText, truncate } from "../text.ts";
+import { fromLocalDateTime } from "../time.ts";
+import type { Event, Source } from "../types.ts";
+
+// SANBI's WordPress. Each season of the Summer Sunset Concerts is one post with a table: a row per concert, with
+// the artist, a dd/mm/yyyy date, and the start time in the description. Other Kirstenbosch posts give dates
+// only in free text, so they are not read (see README "Sources").
+const SEARCH =
+  "https://www.sanbi.org/wp-json/wp/v2/event?search=summer%20sunset%20concerts&per_page=5&_fields=id,link,title,content";
+const SERIES = "Kirstenbosch Summer Sunset Concert";
+
+const Post = z.object({
+  id: z.number(),
+  link: z.string(),
+  title: z.object({ rendered: z.string() }),
+  content: z.object({ rendered: z.string() }),
+});
+
+export type SanbiPost = z.infer<typeof Post>;
+
+export const kirstenbosch: Source = {
+  id: "kirstenbosch",
+  name: "Kirstenbosch",
+  list: async () =>
+    z
+      .array(Post)
+      .parse(await getJson(SEARCH))
+      // Search also matches posts that only mention the series
+      .filter((post) => /summer sunset concerts/i.test(decodeEntities(post.title.rendered)))
+      .flatMap(parseConcerts),
+};
+
+export function parseConcerts(post: SanbiPost): Event[] {
+  const rows = post.content.rendered.split(/<tr[\s>]/).slice(1);
+  return rows.flatMap((row) => {
+    // Cell contents, after each <td ...> tag's attributes
+    const [who = "", about = ""] = row
+      .split(/<td\b/)
+      .slice(1)
+      .map((cell) => cell.slice(cell.indexOf(">") + 1));
+    const date = /(\d{2})\/(\d{2})\/(\d{4})/.exec(who);
+    // The header row has no date
+    if (!date) return [];
+    const artist = htmlToText(/<strong>(.*?)<\/strong>/s.exec(who)?.[1] ?? "");
+    const description = htmlToText(about);
+    const day = `${date[3]}-${date[2]}-${date[1]}`;
+    // The wording varies ("music from 17:15", "take the stage at 17:15"), but the first time after the gate time
+    // is the start
+    const start = /\b(\d{1,2})[:h](\d{2})\b/.exec(description.replace(/gates? open at \d{1,2}[:h]\d{2}/i, ""));
+    return [
+      {
+        id: `${post.id}-${day}`,
+        source: "kirstenbosch",
+        title: `${SERIES}: ${artist}`,
+        venue: "Kirstenbosch Garden",
+        area: "Newlands",
+        sessions: start
+          ? [new Date(fromLocalDateTime(`${day}T${start[1]!.padStart(2, "0")}:${start[2]}:00`)).toISOString()]
+          : [],
+        firstDate: day,
+        lastDate: day,
+        times: null,
+        ongoing: false,
+        price: null,
+        soldOut: false,
+        description: truncate(description, DESCRIPTION_MAX),
+        category: "Music",
+        url: post.link,
+        image: null,
+      } satisfies Event,
+    ];
+  });
+}
