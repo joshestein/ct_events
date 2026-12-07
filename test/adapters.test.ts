@@ -1,7 +1,9 @@
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { before, describe, it, type TestContext } from "node:test";
-import { parseBaxterDetail, parseBaxterList, parsePrice } from "../src/adapters/baxter.ts";
+import { parseArtscapeDetail, parseArtscapeEvent, type TribeEvent } from "../src/adapters/artscape.ts";
+import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
+import { parsePrice } from "../src/text.ts";
 import { parseLumaDetail, parseLumaEntry, type LumaDetail, type LumaEntry } from "../src/adapters/luma.ts";
 import { fetchSource } from "../src/adapters/index.ts";
 import { parseQuicketEvent, quicket, retryDelaysMs } from "../src/adapters/quicket.ts";
@@ -168,6 +170,40 @@ describe("Quicket", () => {
       mockApi(t, (page) => pageOf([{ ...apiEvent, id: page }], 50));
       await assert.rejects(quicket.list(ctx), /Incomplete Quicket listing/);
     });
+  });
+});
+
+describe("Artscape", async () => {
+  // Captured on 2026-12-07
+  const { events: raw } = JSON.parse(await fixture("artscape-events.json")) as { events: TribeEvent[] };
+  const events = raw.map(parseArtscapeEvent);
+  const byTitle = (title: string) => events.find((e) => e.title === title)!;
+
+  it("reads every production", () => {
+    assert.equal(events.length, 10);
+    assertWellFormed(events);
+    assert.equal(byTitle("The Bodyguard – The Musical").category, "Musical");
+  });
+
+  it("ignores the plugin's default times", () => {
+    const nutcracker = byTitle("THE NUTCRACKER (2026)");
+    assert.deepEqual([nutcracker.sessions, nutcracker.times], [[], null]);
+    assert.equal(nutcracker.lastDate, "2026-12-30");
+    assert.deepEqual(byTitle("OLIVER! (CPT)").times, null);
+  });
+
+  it("keeps a real start: a Session on one day, times over many days", () => {
+    assert.deepEqual(byTitle("SWAN LAKE").sessions, ["2027-02-03T17:30:00.000Z"]);
+    const bodyguard = byTitle("The Bodyguard – The Musical");
+    assert.deepEqual([bodyguard.sessions, bodyguard.times], [[], "19:30"]);
+  });
+
+  it("reads price and hall from the production page", async () => {
+    assert.deepEqual(parseArtscapeDetail(await fixture("artscape-event.html")), {
+      venue: "Artscape Opera House",
+      price: { min: 220, max: 620 },
+    });
+    assert.deepEqual(parseArtscapeDetail("<html></html>"), { venue: "Artscape", price: null });
   });
 });
 
