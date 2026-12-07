@@ -1,3 +1,5 @@
+import type { Event } from "./types.ts";
+
 /** Cap on a stored description. The page and events.md cut it shorter. */
 export const DESCRIPTION_MAX = 2000;
 
@@ -47,4 +49,11 @@ export function normaliseTitle(title: string): string {
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+}
+
+/** "Price: R180 - R200" -> 180 to 200. "Free" -> 0. */
+export function parsePrice(text: string): Event["price"] {
+  const amounts = [...text.matchAll(/R\s?(\d[\d\s,]*(?:\.\d+)?)/g)].map(([, n]) => Number(n!.replace(/[\s,]/g, "")));
+  if (amounts.length) return { min: Math.min(...amounts), max: Math.max(...amounts) };
+  return /\bfree\b/i.test(text) ? { min: 0, max: 0 } : null;
 }

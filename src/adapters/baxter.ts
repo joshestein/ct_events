@@ -1,5 +1,5 @@
 import { getText } from "../http.ts";
-import { DESCRIPTION_MAX, decodeEntities, htmlToText, truncate } from "../text.ts";
+import { DESCRIPTION_MAX, decodeEntities, htmlToText, parsePrice, truncate } from "../text.ts";
 import { toLocalDate } from "../time.ts";
 import type { Event, Source } from "../types.ts";
 
@@ -76,13 +76,6 @@ export function parseBaxterDetail(html: string): BaxterDetail {
     price: priceFact ? parsePrice(priceFact) : null,
     times: times.length ? times.map((t) => t.replace(/^times?:\s*/i, "")).join(". ") : null,
   };
-}
-
-/** "Price: R180 - R200" -> 180 to 200. "Free" -> 0. */
-export function parsePrice(text: string): Event["price"] {
-  const amounts = [...text.matchAll(/R\s?(\d[\d\s,]*(?:\.\d+)?)/g)].map(([, n]) => Number(n!.replace(/[\s,]/g, "")));
-  if (amounts.length) return { min: Math.min(...amounts), max: Math.max(...amounts) };
-  return /\bfree\b/i.test(text) ? { min: 0, max: 0 } : null;
 }
 
 const MONTHS = [
