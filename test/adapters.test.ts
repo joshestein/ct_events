@@ -331,7 +331,7 @@ describe("Zeitz MOCAA", async () => {
 });
 
 describe("Kirstenbosch", async () => {
-  // Captured on 2026-12-07: the 2026/27 season post and the 2025/26 one, which has no table
+  // Captured on 2026-12-07: the 2026/27 season post and the archived 2025/26 single-column table
   const [season, lastSeason] = JSON.parse(await fixture("kirstenbosch-posts.json")) as SanbiPost[];
   const concerts = parseConcerts(season!);
 
@@ -357,6 +357,11 @@ describe("Kirstenbosch", async () => {
     assert.equal(concerts[2]!.title, "Kirstenbosch Summer Sunset Concert: Mandisi Dyantyis");
     assert.match(concerts[2]!.description, /^Join Mandisi Dyantyis at Kirstenbosch/);
     assert.deepEqual(parseConcerts(lastSeason!), []);
+  });
+
+  it("rejects a partial season when a concert row has an unreadable date", () => {
+    const rendered = season!.content.rendered.replace("22/11/2026", "22 November 2026");
+    assert.throws(() => parseConcerts({ ...season!, content: { rendered } }), /unreadable concert date.*row 2/);
   });
 
   it("finds the start time in any wording, not the gate time", () => {

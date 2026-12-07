@@ -42,19 +42,22 @@ export const kirstenbosch: Source = {
 };
 
 export function parseConcerts(post: SanbiPost): Event[] {
+  // SANBI search also returns the archived 2025–26 season, which used a different table format.
+  if (post.id === 46687) return [];
   const rows = post.content.rendered.split(/<tr[\s>]/).slice(1);
-  return rows.flatMap((row) => {
+  return rows.flatMap((row, index) => {
+    if (!/<td\b/.test(row)) return [];
     // Cell contents, after each <td ...> tag's attributes
     const [who = "", about = ""] = row
       .split(/<td\b/)
       .slice(1)
       .map((cell) => cell.slice(cell.indexOf(">") + 1));
     const nameAndDate = htmlToText(who);
-    const date = /\b(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})\b/.exec(nameAndDate);
-    // The header row has no date
-    if (!date) return [];
-    const artist = nameAndDate.slice(0, date.index).trim();
     const description = htmlToText(about);
+    if (/^event name:?$/i.test(nameAndDate) && /^descriptions?:?$/i.test(description)) return [];
+    const date = /\b(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})\b/.exec(nameAndDate);
+    if (!date) throw new Error(`Kirstenbosch: unreadable concert date in post ${post.id}, row ${index + 1}`);
+    const artist = nameAndDate.slice(0, date.index).trim();
     const day = `${date[3]}-${date[2]!.padStart(2, "0")}-${date[1]!.padStart(2, "0")}`;
     // The wording varies ("music from 17:15", "take the stage at 17:15"), but the first time after the gate time
     // is the start
