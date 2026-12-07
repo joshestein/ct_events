@@ -404,6 +404,31 @@ describe("Galileo", async () => {
     await galileo.list({ window, dataDir: "unused" });
     assert.deepEqual(urls, ["https://thegalileo.co.za/movies/"]);
   });
+
+  const ctx = {
+    window: { from: new Date("2026-12-07T06:00:00Z"), to: new Date("2026-12-19T06:00:00Z") },
+    dataDir: "unused",
+  };
+
+  it("keeps a full final page when the following page returns 404", async (t) => {
+    const fetch = t.mock.method(globalThis, "fetch", async (url: string) =>
+      url.endsWith("/page/2/") ? new Response(null, { status: 404 }) : new Response(page),
+    );
+    assert.deepEqual(await galileo.list(ctx), screenings);
+    assert.equal(fetch.mock.callCount(), 2);
+  });
+
+  it("propagates a first-page 404", async (t) => {
+    t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 404 }));
+    await assert.rejects(galileo.list(ctx), { status: 404 });
+  });
+
+  it("propagates a later page's server error", async (t) => {
+    t.mock.method(globalThis, "fetch", async (url: string) =>
+      url.endsWith("/page/2/") ? new Response(null, { status: 500 }) : new Response(page),
+    );
+    await assert.rejects(galileo.list(ctx), { status: 500 });
+  });
 });
 
 describe("Baxter", async () => {

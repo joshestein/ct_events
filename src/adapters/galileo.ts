@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getJson, getText } from "../http.ts";
+import { getJson, getText, HttpError } from "../http.ts";
 import { DESCRIPTION_MAX, decodeEntities, htmlToText, truncate } from "../text.ts";
 import { fromLocalDateTime, parseLocalDate, toLocalDate } from "../time.ts";
 import type { Event, Source } from "../types.ts";
@@ -20,7 +20,14 @@ export const galileo: Source = {
     const last = toLocalDate(window.to);
     const events: Event[] = [];
     for (let page = 1; page <= MAX_PAGES; page++) {
-      const found = parseGalileoPage(await getText(page === 1 ? `${BASE}/movies/` : `${BASE}/movies/page/${page}/`));
+      let html: string;
+      try {
+        html = await getText(page === 1 ? `${BASE}/movies/` : `${BASE}/movies/page/${page}/`);
+      } catch (error) {
+        if (page > 1 && error instanceof HttpError && error.status === 404) break;
+        throw error;
+      }
+      const found = parseGalileoPage(html);
       events.push(...found);
       // Stop at the last page, or once the screenings pass the window
       if (found.length < 10 || found.at(-1)!.firstDate > last) break;
