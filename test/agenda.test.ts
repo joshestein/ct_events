@@ -53,8 +53,14 @@ describe("kindOf", () => {
   });
 
   it("uses the date range when the Source gives no Sessions", () => {
-    assert.equal(kindOf(event({ sessions: [], firstDate: "2026-12-04", lastDate: "2027-01-02" })), "run");
-    assert.equal(kindOf(event({ sessions: [], firstDate: "2026-12-01", lastDate: "2026-12-05" })), "single");
+    assert.equal(
+      kindOf(event({ source: "baxter", sessions: [], firstDate: "2026-12-04", lastDate: "2027-01-02" })),
+      "run",
+    );
+    assert.equal(
+      kindOf(event({ source: "baxter", sessions: [], firstDate: "2026-12-01", lastDate: "2026-12-05" })),
+      "single",
+    );
   });
 });
 
@@ -112,6 +118,20 @@ describe("buildAgenda", () => {
       shown.map((i) => [i.listing.title, i.marks]),
       [["Opening run", ["New"]]],
     );
+  });
+
+  it("lists a multi-day Quicket event with no schedule once, under Dates only in both outputs", () => {
+    const agenda = buildAgenda(
+      sources,
+      [event({ sessions: [], firstDate: "2026-11-15", lastDate: "2026-12-20" })],
+      now,
+    );
+    assert.equal(agenda.datesOnly.length, 1);
+    assert.equal(agenda.days.length + agenda.stillRunning.length, 0);
+    for (const output of [render(agenda, sources, [], now), renderMarkdown(agenda, sources, now)]) {
+      assert.match(output, /Dates only/);
+      assert.match(output, /15 Nov to 20 Dec. session times unavailable/);
+    }
   });
 
   it("shows a New Ongoing Event in its own section", () => {

@@ -28,10 +28,18 @@ const escape = (s: string) =>
 
 export function render(agenda: Agenda, sources: Source[], snapshots: (Snapshot | null)[], generatedAt: Date): string {
   const config: ClientConfig = {
-    freshness: sources.map((s, i) => ({ name: s.name, fetchedAt: snapshots[i]?.fetchedAt ?? null })),
+    freshness: sources.map((s, i) => ({
+      name: s.name,
+      fetchedAt: snapshots[i]?.fetchedAt ?? null,
+      reused: !!snapshots[i] && snapshots[i].fetchedAt !== generatedAt.toISOString(),
+    })),
     staleAfterMs: STALE_AFTER_HOURS * HOUR,
   };
-  const count = agenda.days.reduce((n, d) => n + d.items.length, 0) + agenda.ongoing.length + agenda.stillRunning.length;
+  const count =
+    agenda.days.reduce((n, d) => n + d.items.length, 0) +
+    agenda.datesOnly.length +
+    agenda.ongoing.length +
+    agenda.stillRunning.length;
 
   const days = agenda.days
     .map(
@@ -42,6 +50,10 @@ export function render(agenda: Agenda, sources: Source[], snapshots: (Snapshot |
     </section>`,
     )
     .join("");
+
+  const datesOnly = agenda.datesOnly.length
+    ? `<section class="day"><h2><span class="big">Dates only</span></h2><ol>${agenda.datesOnly.map(row).join("")}</ol></section>`
+    : "";
 
   const ongoing = agenda.ongoing.length
     ? `
@@ -88,7 +100,7 @@ ${style}</style>
   <div class="stale" hidden></div>
 </header>
 <main>
-${days}${ongoing}${stillRunning}
+${days}${datesOnly}${ongoing}${stillRunning}
 </main>
 </div>
 <script type="application/json" id="config">${JSON.stringify(config).replaceAll("<", "\\u003c")}</script>

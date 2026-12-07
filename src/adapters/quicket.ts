@@ -1,123 +1,130 @@
-import { join } from "node:path";
 import { z } from "zod";
-import { HttpError, getText, postJson } from "../http.ts";
-import { readCachedJson, writeAtomic } from "../store.ts";
-import { htmlToText } from "../text.ts";
+import { DESCRIPTION_MAX, htmlToText, truncate } from "../text.ts";
 import { toLocalDate } from "../time.ts";
-import type { Event, FetchContext, Source, TimeWindow } from "../types.ts";
+import type { Event, Source } from "../types.ts";
 
-// quicket.co.za searches with Algolia. The search-only key is public in the site's JS bundle (~3MB). Keep the last
-// key in the data dir and read the bundle again only when Algolia refuses it. quicket.co.za blocks some
-// non-browser clients, so a normal run does not touch it. The public API (api.quicket.co.za) needs a key we do
-// not have.
-const LISTING = "https://www.quicket.co.za/events/south-africa/western-cape/cape-town/";
-const CITY = "Cape Town";
-
-const Hit = z.object({
-  objectID: z.string(),
-  ProductName: z.string(),
-  ProductUrl: z.string(),
-  /** HTML, cut by Quicket at 300 characters */
-  ProductDescription: z.string(),
-  DateFrom: z.number(),
-  DateTo: z.number(),
-  /** Unix seconds of each Session start, past ones too. Can stop before DateTo. */
-  Dates: z.array(z.number()),
-  VenueName: z.string().nullish(),
-  AddressFormatted: z.string().nullish(),
-  Categories: z.array(z.string()),
-  ImageUrl_Medium: z.string().nullish(),
-  Type: z.string(),
-  Indefinite: z.boolean(),
+const optionalText = z.string().nullish();
+const RecordId = z.number().int().positive();
+const Location = z.object({ levelOne: optionalText, levelTwo: optionalText, levelThree: optionalText });
+const QuicketEvent = z.object({
+  id: RecordId,
+  name: z.string().trim().min(1),
+  url: z.httpUrl(),
+  description: optionalText,
+  imageUrl: optionalText,
+  startDate: optionalText,
+  endDate: optionalText,
+  locality: Location.nullable(),
+  venue: z.object({ name: optionalText, addressLine1: optionalText, addressLine2: optionalText }).nullish(),
+  categories: z.array(z.object({ name: z.string() })).nullish(),
+  schedules: z.array(z.object({ startDate: z.string() })).nullable(),
+});
+const Page = z.object({
+  results: z.array(z.object({ id: RecordId, locality: Location.nullable() }).passthrough()),
+  pages: z.number().int().nonnegative(),
+  records: z.number().int().nonnegative(),
+  statusCode: z.number().optional(),
 });
 
-const Result = z.object({ hits: z.array(Hit), nbPages: z.number() });
+const inCapeTown = (locality: z.infer<typeof Location> | null) =>
+  locality !== null && Object.values(locality).some((value) => value?.trim().toLowerCase() === "cape town");
 
-export type QuicketHit = z.infer<typeof Hit>;
-const AlgoliaConfig = z.object({ appId: z.string(), key: z.string(), index: z.string() });
-type AlgoliaConfig = z.infer<typeof AlgoliaConfig>;
+// Interpret offsetless timestamps on Cape Town listings as local wall time.
+function timestamp(value: string) {
+  if (!/^\d{4}-\d\d-\d\d(?:T\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)?)?$/i.test(value))
+    throw new Error("Invalid Quicket date");
+  const dateOnly = value.length === 10;
+  const local = dateOnly ? value + "T00:00:00" : value;
+  const iso = new Date(/(?:Z|[+-]\d\d:\d\d)$/i.test(local) ? local : local + "+02:00").toISOString();
+  return { date: toLocalDate(iso), instant: dateOnly ? null : iso };
+}
+
+export function parseQuicketEvent(input: unknown): Event | null {
+  const e = QuicketEvent.parse(input);
+  if (!inCapeTown(e.locality) || !e.startDate || !e.endDate) return null;
+  const start = timestamp(e.startDate);
+  const end = timestamp(e.endDate);
+  if (start.date > end.date) throw new Error(`Quicket event ${e.id} ends before it starts`);
+  const name = e.venue?.name?.trim();
+  const address = [e.venue?.addressLine1, e.venue?.addressLine2].filter(Boolean).join(", ");
+  const tba =
+    !name ||
+    name.toLowerCase() === "cape town" ||
+    /^(?:(?:venue|location)\s*[:–-]?\s*)?(?:tba|tbc|to be (?:announced|confirmed|advised|determined))$/i.test(name);
+  const description = htmlToText(e.description ?? "");
+  if (/\bonline\b|\bvirtual\b|\bzoom\b|\bwebinar\b/i.test([name, address].join(" "))) return null;
+  const hasAddress = address.split(",").some((part) => {
+    const value = part.trim();
+    return value && !/^(cape town|western cape|south africa|tba|tbc|venue tba|\d{4})$/i.test(value);
+  });
+  if (tba && !hasAddress && !/\bin[- ]person\b|\bphysical event\b/i.test(description)) return null;
+
+  const sessions = (e.schedules ?? []).map((s) => timestamp(s.startDate).instant);
+  // A midnight event-level timestamp may be a date placeholder. An explicit schedule can confirm midnight.
+  if (!sessions.length && start.date === end.date && start.instant && !start.instant.includes("T22:00:00.000Z"))
+    sessions.push(start.instant);
+  const parts = address.split(",").map((s) => s.trim());
+  const postcode = parts.findIndex((s) => /^\d{4}$/.test(s));
+  const suburb = parts[postcode - 1];
+  return {
+    id: String(e.id),
+    source: "quicket",
+    title: e.name,
+    venue: tba ? null : name,
+    area: suburb && !/\d|^Cape Town$/i.test(suburb) ? suburb : null,
+    sessions: [...new Set(sessions.filter((s) => s !== null))].sort(),
+    firstDate: start.date,
+    lastDate: end.date,
+    times: null,
+    ongoing: false,
+    price: null,
+    soldOut: false,
+    description: truncate(description, DESCRIPTION_MAX),
+    category: e.categories?.map((c) => c.name).join(", ") || null,
+    url: e.url,
+    image: e.imageUrl?.startsWith("//") ? "https:" + e.imageUrl : e.imageUrl || null,
+  };
+}
 
 export const quicket: Source = {
   id: "quicket",
   name: "Quicket",
-  list: async (ctx) => (await search(ctx)).map(parseQuicketHit).filter((e) => e !== null),
-};
-
-async function search({ window, dataDir }: FetchContext): Promise<QuicketHit[]> {
-  const path = join(dataDir, "quicket-algolia.json");
-  const saved = AlgoliaConfig.safeParse(await readCachedJson(path)).data;
-  if (saved) {
-    try {
-      return await query(saved, window);
-    } catch (err) {
-      if (!(err instanceof HttpError && (err.status === 401 || err.status === 403))) throw err;
+  async list() {
+    const key = process.env.QUICKET_API_KEY?.trim();
+    if (!key) throw new Error("Missing QUICKET_API_KEY");
+    const events: Event[] = [];
+    const ids = new Set<number>();
+    let pages = 1;
+    let records = 0;
+    for (let page = 1; page <= pages; page++) {
+      const url = new URL("https://api.quicket.co.za/api/events");
+      url.search = new URLSearchParams({ api_key: key, page: String(page), pageSize: "100" }).toString();
+      // Never include the URL, response body or fetch cause in logs: the URL contains the key.
+      let data: unknown;
+      try {
+        const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(30_000) });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        data = await response.json();
+      } catch (err) {
+        const status =
+          err instanceof Error && /^HTTP \d{3}$/.test(err.message) ? err.message : "request or JSON failed";
+        throw new Error(`Quicket page ${page}: ${status}`);
+      }
+      const result = Page.parse(data);
+      if (result.statusCode !== undefined && result.statusCode >= 400) throw new Error(`Quicket page ${page} failed`);
+      if (page > 1 && (pages !== result.pages || records !== result.records))
+        throw new Error("Quicket page totals changed");
+      pages = result.pages;
+      records = result.records;
+      for (const raw of result.results) {
+        if (ids.has(raw.id)) throw new Error(`Duplicate Quicket event ${raw.id} during pagination`);
+        ids.add(raw.id);
+        if (!inCapeTown(raw.locality)) continue;
+        const event = parseQuicketEvent(raw);
+        if (event) events.push(event);
+      }
     }
-  }
-  const config = await readAlgoliaConfig();
-  const hits = await query(config, window);
-  await writeAtomic(path, JSON.stringify(config));
-  return hits;
-}
-
-async function query(config: AlgoliaConfig, window: TimeWindow): Promise<QuicketHit[]> {
-  const from = Math.floor(window.from.getTime() / 1000);
-  const to = Math.floor(window.to.getTime() / 1000);
-  const result = Result.parse(
-    await postJson(
-      `https://${config.appId}-dsn.algolia.net/1/indexes/${config.index}/query`,
-      { query: "", hitsPerPage: 1000, filters: `City:'${CITY}' AND DateTo >= ${from} AND DateFrom <= ${to}` },
-      { "X-Algolia-Application-Id": config.appId, "X-Algolia-API-Key": config.key },
-    ),
-  );
-  // Algolia stops at 1000 hits a page. A week in Cape Town is ~300.
-  if (result.nbPages > 1) throw new Error(`Quicket: more than one page of hits (${result.nbPages})`);
-  return result.hits;
-}
-
-async function readAlgoliaConfig(): Promise<AlgoliaConfig> {
-  const html = await getText(LISTING);
-  const bundle = /src="(\/app-elements\/main\.[0-9a-f]+\.js)"/.exec(html)?.[1];
-  if (!bundle) throw new Error("Quicket: no main bundle in listing page");
-  return parseAlgoliaConfig(await getText(new URL(bundle, LISTING).toString()));
-}
-
-export function parseAlgoliaConfig(js: string): AlgoliaConfig {
-  const field = (name: string) => new RegExp(`${name}:"([^"]+)"`).exec(js)?.[1];
-  const [key, appId, index] = [field("algoliaKey"), field("algoliaAppId"), field("algoliaIndex")];
-  if (!key || !appId || !index) throw new Error("Quicket: Algolia config not found in bundle");
-  return { appId, key, index };
-}
-
-/** null for an online or open-ended Event */
-export function parseQuicketHit(hit: QuicketHit): Event | null {
-  // "Indefinite" Events have no end date: tours and day passes that are always on. CONTEXT.md: not Events.
-  if (hit.Type !== "Physical event" || hit.Indefinite) return null;
-  const date = (seconds: number) => new Date(seconds * 1000);
-  return {
-    id: hit.objectID,
-    source: "quicket",
-    title: hit.ProductName.trim(),
-    venue: hit.VenueName?.trim() || null,
-    area: suburb(hit.AddressFormatted),
-    sessions: [...new Set(hit.Dates)].sort((a, b) => a - b).map((s) => date(s).toISOString()),
-    firstDate: toLocalDate(date(hit.DateFrom)),
-    lastDate: toLocalDate(date(hit.DateTo)),
-    times: null,
-    ongoing: false,
-    // Not in the search index. The event page has it, but one request per Event is ~300 a day.
-    price: null,
-    soldOut: false,
-    description: htmlToText(hit.ProductDescription),
-    category: hit.Categories.join(", ") || null,
-    url: new URL(hit.ProductUrl, "https://www.quicket.co.za").toString(),
-    image: hit.ImageUrl_Medium ? `https:${hit.ImageUrl_Medium}` : null,
-  };
-}
-
-/** "257B Blaauwberg Road, , Table View, 7439, Cape Town, ..." -> "Table View" */
-function suburb(address: string | null | undefined): string | null {
-  const parts = (address ?? "").split(",").map((p) => p.trim());
-  const postCode = parts.findIndex((p) => /^\d{4}$/.test(p));
-  const before = postCode > 0 ? parts[postCode - 1] : undefined;
-  return before && before !== CITY && !/\d/.test(before) ? before : null;
-}
+    if (ids.size !== records) throw new Error(`Incomplete Quicket listing: received ${ids.size} of ${records}`);
+    return events;
+  },
+};

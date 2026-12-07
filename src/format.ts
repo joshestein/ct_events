@@ -59,6 +59,7 @@ export function whenLabel(item: Item): string {
   if (item.kind !== "single" || (!item.sessions.length && listing.firstDate !== listing.lastDate)) {
     parts.push(`${shortDate(listing.firstDate)} to ${dateFrom(listing.firstDate, listing.lastDate)}`);
   }
+  if (item.kind === "datesOnly") parts.push("session times unavailable");
   return parts.filter(Boolean).join(". ");
 }
 
@@ -70,7 +71,8 @@ export function priceLabel(price: Listing["price"]): string | null {
   return `${price.min === 0 ? "Free" : rand(price.min)}-${rand(price.max)}`;
 }
 
-export const placeLabel = (listing: Listing) => [listing.venue, listing.area].filter(Boolean).join(", ");
+export const placeLabel = (listing: Listing) =>
+  [listing.venue ?? (listing.source === "quicket" ? "Venue TBA" : null), listing.area].filter(Boolean).join(", ");
 
 /** New, Closing and Sold Out */
 export const marksLabel = (item: Item) => [...item.marks, ...(item.listing.soldOut ? ["Sold Out"] : [])];

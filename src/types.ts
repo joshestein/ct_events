@@ -63,6 +63,6 @@ export type Listing = Event & { links: { source: SourceId; name: string; url: st
 
 /** Server values the browser script reads from the page's #config JSON */
 export type ClientConfig = {
-  freshness: { name: string; fetchedAt: string | null }[];
+  freshness: { name: string; fetchedAt: string | null; reused: boolean }[];
   staleAfterMs: number;
 };

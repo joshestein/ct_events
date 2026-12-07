@@ -1,16 +1,14 @@
 import { strict as assert } from "node:assert";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 import { parseBaxterDetail, parseBaxterList, parsePrice } from "../src/adapters/baxter.ts";
 import { parseLumaDetail, parseLumaEntry, type LumaDetail, type LumaEntry } from "../src/adapters/luma.ts";
 import { fetchSource } from "../src/adapters/index.ts";
-import { parseAlgoliaConfig, parseQuicketHit, quicket, type QuicketHit } from "../src/adapters/quicket.ts";
+import { parseQuicketEvent, quicket } from "../src/adapters/quicket.ts";
 import type { Event } from "../src/types.ts";
 
-// Real responses captured on 2026-12-01. JSON fixtures are cut to the fields the adapters read, and Quicket to
-// 41 hits. Baxter is the full list page and the <main> of one production page.
+// Real responses captured on 2026-12-01. JSON fixtures are cut to the fields the adapters consume.
+// Baxter is the full list page and the <main> of one production page.
 const fixture = (name: string) => readFile(new URL(`fixtures/${name}`, import.meta.url), "utf8");
 
 function assertWellFormed(events: Event[]) {
@@ -64,36 +62,65 @@ describe("Luma", async () => {
   });
 });
 
-describe("Quicket", async () => {
-  const { hits } = JSON.parse(await fixture("quicket-hits.json")) as { hits: QuicketHit[] };
-  const events = hits.map(parseQuicketHit).filter((e) => e !== null);
-
-  it("keeps every in-person Event", () => {
-    assert.equal(events.length, hits.length);
-    assertWellFormed(events);
+const apiEvent = {
+  id: 123,
+  name: "Show",
+  url: "https://www.quicket.co.za/events/123",
+  venue: { name: "Theatre" },
+  locality: { levelThree: "Cape Town" },
+  startDate: "2026-12-01T19:30:00",
+  endDate: "2026-12-08T21:30:00",
+  schedules: [{ startDate: "2026-12-02T00:30:00+02:00" }, { startDate: "2026-12-01T19:30:00" }],
+};
+describe("Quicket", () => {
+  it("preserves scheduled starts in Cape Town time", () => {
+    const event = parseQuicketEvent(apiEvent)!;
+    assertWellFormed([event]);
+    assert.deepEqual(event.sessions, ["2026-12-01T17:30:00.000Z", "2026-12-01T22:30:00.000Z"]);
   });
-
-  it("drops online and open-ended Events", () => {
-    assert.equal(parseQuicketHit({ ...hits[0]!, Type: "Online event" }), null);
-    assert.equal(parseQuicketHit({ ...hits[0]!, Indefinite: true }), null);
+  it("requires Cape Town, in-person evidence and a bounded event", () => {
+    for (const override of [
+      { locality: { levelThree: "Paarl" } },
+      { endDate: null },
+      { venue: { name: "Zoom" } },
+      { venue: null },
+    ])
+      assert.equal(parseQuicketEvent({ ...apiEvent, ...override }), null);
+    assert.ok(parseQuicketEvent({ ...apiEvent, venue: null, description: "Join us in person." }));
   });
-
-  it("reads each date as a Session", () => {
-    const tours = events.find((e) => e.id === "409968");
-    assert.equal(tours?.sessions.length, 9);
-    assert.equal(tours?.sessions[0], "2026-12-05T18:00:00.000Z");
+  it("uses single-day start times and leaves uncertain times empty", () => {
+    const single = { ...apiEvent, schedules: [], endDate: "2026-12-01T22:30:00" };
+    assert.deepEqual(parseQuicketEvent(single)?.sessions, ["2026-12-01T17:30:00.000Z"]);
+    for (const startDate of ["2026-12-01", "2026-12-01T00:00:00"])
+      assert.deepEqual(parseQuicketEvent({ ...single, startDate })?.sessions, []);
+    assert.deepEqual(parseQuicketEvent({ ...apiEvent, schedules: [] })?.sessions, []);
   });
-
-  it("reads the suburb from the address", () => {
-    assert.equal(events.find((e) => e.id === "410299")?.area, "Tyger Valley");
-    assert.equal(events.find((e) => e.id === "400010")?.area, "Rosebank");
-  });
-
-  it("finds the Algolia key in the site bundle", () => {
-    const js =
-      'baseAPI_URL:"https://api.quicket.co.za/api",algoliaKey:"abc123",algoliaAppId:"APPID",algoliaIndex:"products"';
-    assert.deepEqual(parseAlgoliaConfig(js), { appId: "APPID", key: "abc123", index: "products" });
-    assert.throws(() => parseAlgoliaConfig("no config here"));
+  it("fetches every page and rejects partial or repeated pages", async (t) => {
+    const old = process.env.QUICKET_API_KEY;
+    process.env.QUICKET_API_KEY = "test-key";
+    t.after(() => {
+      if (old === undefined) delete process.env.QUICKET_API_KEY;
+      else process.env.QUICKET_API_KEY = old;
+    });
+    let failure = false;
+    let duplicate = false;
+    t.mock.method(globalThis, "fetch", async (url: URL) => {
+      assert.equal(url.hostname, "api.quicket.co.za");
+      assert.equal(url.searchParams.get("api_key"), "test-key");
+      const page = Number(url.searchParams.get("page"));
+      if (failure && page === 2) return new Response("", { status: 403 });
+      return Response.json({ results: [{ ...apiEvent, id: duplicate ? 1 : page }], pages: 2, records: 2 });
+    });
+    const ctx = { dataDir: "", window: { from: new Date(), to: new Date() } };
+    assert.deepEqual(
+      (await quicket.list(ctx)).map((e) => e.id),
+      ["1", "2"],
+    );
+    failure = true;
+    await assert.rejects(quicket.list(ctx), { message: "Quicket page 2: HTTP 403" });
+    failure = false;
+    duplicate = true;
+    await assert.rejects(quicket.list(ctx), /Duplicate Quicket/);
   });
 });
 
@@ -162,37 +189,5 @@ describe("fetchSource", () => {
         ["new", "fresh", 1],
       ],
     );
-  });
-});
-
-describe("Quicket Algolia key", () => {
-  it("reads the key from the site again when Algolia refuses the saved one", async (t) => {
-    const dataDir = await mkdtemp(join(tmpdir(), "events-quicket-"));
-    t.after(() => rm(dataDir, { recursive: true }));
-    await writeFile(
-      join(dataDir, "quicket-algolia.json"),
-      JSON.stringify({ appId: "A", key: "old", index: "products" }),
-    );
-
-    const calls: string[] = [];
-    t.mock.method(globalThis, "fetch", async (url: string, init?: { headers?: Record<string, string> }) => {
-      const key = init?.headers?.["X-Algolia-API-Key"];
-      calls.push(key ? `algolia ${key}` : url.replace("https://www.quicket.co.za", ""));
-      if (key === "old") return new Response("", { status: 403 });
-      if (key === "new") return Response.json({ hits: [], nbPages: 1 });
-      if (url.endsWith(".js")) return new Response('algoliaKey:"new",algoliaAppId:"A",algoliaIndex:"products"');
-      return new Response('<script src="/app-elements/main.abc123.js"></script>');
-    });
-
-    const window = { from: new Date(), to: new Date() };
-    assert.deepEqual(await quicket.list({ window, dataDir }), []);
-    assert.deepEqual(calls, [
-      "algolia old",
-      "/events/south-africa/western-cape/cape-town/",
-      "/app-elements/main.abc123.js",
-      "algolia new",
-    ]);
-    const saved = JSON.parse(await readFile(join(dataDir, "quicket-algolia.json"), "utf8")) as { key: string };
-    assert.equal(saved.key, "new");
   });
 });

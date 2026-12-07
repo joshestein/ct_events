@@ -8,7 +8,7 @@ All Upcoming Events in Cape Town on one static page at `joshstein.io/events/`, w
 - **Step 2:** Meetup, Artscape, Magnet, Galileo, Kirstenbosch, Antique, Labia, Cape Philharmonic, Zeitz MOCAA, Iziko
 - **Later:** Webtickets
 
-Quicket gives no price or Sold Out in its search index. Baxter gives times as text, not Sessions.
+Quicket reads all pages of the official event list and filters on Cape Town locality. This release omits Quicket price and Sold Out. Baxter gives times as text, not Sessions.
 
 ## Rules
 

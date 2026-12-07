@@ -9,7 +9,7 @@ const RUN_MAX_GAP_DAYS = 3;
 const NEW_DAYS = 7;
 const CLOSING_DAYS = 14;
 
-export type Kind = "single" | "run" | "ongoing";
+export type Kind = "single" | "run" | "ongoing" | "datesOnly";
 export type Mark = "New" | "Closing";
 
 export type Item = {
@@ -28,6 +28,7 @@ export type Agenda = {
   to: string;
   /** Single Events, and Runs that are New or Closing, under their first date in the window */
   days: { date: string; items: Item[] }[];
+  datesOnly: Item[];
   /** Ongoing Events that are New or Closing */
   ongoing: Item[];
   /** Runs and Ongoing Events that are neither New nor Closing. Shown by title only. */
@@ -43,6 +44,7 @@ const byTitle = (a: Item, b: Item) => a.listing.title.localeCompare(b.listing.ti
 
 export function kindOf(event: Event): Kind {
   if (event.ongoing) return "ongoing";
+  if (event.source === "quicket" && !event.sessions.length && event.firstDate !== event.lastDate) return "datesOnly";
   if (daysBetween(event.firstDate, event.lastDate) <= RUN_MIN_DAYS) return "single";
   // A weekly quiz listed as one Event with many dates is not a Run: each week is a separate choice
   const dates = localDates(event.sessions);
@@ -73,9 +75,11 @@ export function buildAgenda(sources: Source[], events: Event[], now: Date): Agen
   });
 
   const days = new Map<string, Item[]>();
-  const agenda: Agenda = { from, to, days: [], ongoing: [], stillRunning: [] };
+  const agenda: Agenda = { from, to, days: [], ongoing: [], datesOnly: [], stillRunning: [] };
   for (const item of merge(sources, found, from)) {
-    if (item.kind === "single" || (item.kind === "run" && item.marks.length)) {
+    if (item.kind === "datesOnly") {
+      agenda.datesOnly.push(item);
+    } else if (item.kind === "single" || (item.kind === "run" && item.marks.length)) {
       const date = item.dates[0]!;
       days.set(date, [...(days.get(date) ?? []), item]);
     } else if (item.kind === "ongoing" && item.marks.length) agenda.ongoing.push(item);
@@ -95,6 +99,7 @@ export function buildAgenda(sources: Source[], events: Event[], now: Date): Agen
   agenda.days = [...days]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, items]) => ({ date, items: items.sort(byStart) }));
+  agenda.datesOnly.sort(byTitle);
   agenda.ongoing.sort(byTitle);
   agenda.stillRunning.sort(byTitle);
   return agenda;
@@ -132,7 +137,7 @@ function merge(sources: Source[], found: Found[], today: string): Item[] {
     const item: Item = {
       listing: { ...event, links: [link] },
       kind,
-      marks: kind === "single" ? [] : marksOf(event, today),
+      marks: kind === "run" || kind === "ongoing" ? marksOf(event, today) : [],
       sessions,
       dates,
     };

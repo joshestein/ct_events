@@ -12,13 +12,14 @@ export function renderMarkdown(agenda: Agenda, sources: Source[], generatedAt: D
     `# Cape Town events, ${dayLabel(agenda.from)} to ${dayLabel(agenda.to)}`,
     "",
     `Updated ${clock(generatedAt)}, ${dayLabel(agenda.from)}. Sources: ${sources.map((s) => s.name).join(", ")}.`,
-    "Each Event is listed one time, under the first day it is on. Nothing is filtered or ranked.",
+    "Each Event is listed once. Nothing is filtered or ranked.",
     "",
   ];
 
   for (const day of agenda.days) {
     lines.push(`## ${dayLabel(day.date)}`, "", ...day.items.flatMap(entry), "");
   }
+  if (agenda.datesOnly.length) lines.push("## Dates only", "", ...agenda.datesOnly.flatMap(entry), "");
   if (agenda.ongoing.length) {
     lines.push("## Exhibitions and other Ongoing Events, New or Closing", "", ...agenda.ongoing.flatMap(entry), "");
   }

@@ -61,10 +61,10 @@ $$(".day[data-date]").forEach((day) => {
   $(".small", day).textContent = day.dataset.label ?? "";
 });
 
-const stale = config.freshness.flatMap(({ name, fetchedAt }) => {
+const stale = config.freshness.flatMap(({ name, fetchedAt, reused }) => {
   if (!fetchedAt) return [`${name}: no data yet`];
   const t = Date.parse(fetchedAt);
-  return now - t > config.staleAfterMs ? [`${name}: data from ${when(t)}`] : [];
+  return reused || now - t > config.staleAfterMs ? [`${name}: data from ${when(t)}`] : [];
 });
 const staleBox = $(".stale");
 staleBox.hidden = stale.length === 0;
