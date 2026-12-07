@@ -2,16 +2,19 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { Snapshot, SourceId } from "./types.ts";
 
-/** Last good Snapshot per Source. A failed fetch leaves the previous file in place. */
-export async function loadSnapshot(dataDir: string, id: SourceId): Promise<Snapshot | null> {
-  const path = join(dataDir, `${id}.json`);
+/** Local caches can be rebuilt when a file is missing, unreadable or malformed. */
+export async function readCachedJson(path: string): Promise<unknown> {
   try {
-    return JSON.parse(await readFile(path, "utf8")) as Snapshot;
+    return JSON.parse(await readFile(path, "utf8"));
   } catch (err) {
     if (err instanceof Error && "code" in err && err.code === "ENOENT") return null;
-    console.error(`${path}: unreadable snapshot, ignoring`, err);
+    console.error(`${path}: unreadable cache, ignoring`, err);
     return null;
   }
+}
+
+export async function loadSnapshot(dataDir: string, id: SourceId): Promise<Snapshot | null> {
+  return (await readCachedJson(join(dataDir, `${id}.json`))) as Snapshot | null;
 }
 
 export async function saveSnapshot(dataDir: string, id: SourceId, snapshot: Snapshot): Promise<void> {
