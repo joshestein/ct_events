@@ -1,4 +1,4 @@
-export type SourceId = "artscape" | "baxter" | "luma" | "quicket";
+export type SourceId = "artscape" | "baxter" | "luma" | "quicket" | "zeitz";
 
 /** See CONTEXT.md "Event" */
 export type Event = {

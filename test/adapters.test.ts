@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { before, describe, it, type TestContext } from "node:test";
 import { parseArtscapeDetail, parseArtscapeEvent, type TribeEvent } from "../src/adapters/artscape.ts";
 import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
+import { parseZeitzDetail, parseZeitzList } from "../src/adapters/zeitz.ts";
 import { parsePrice } from "../src/text.ts";
 import { parseLumaDetail, parseLumaEntry, type LumaDetail, type LumaEntry } from "../src/adapters/luma.ts";
 import { fetchSource } from "../src/adapters/index.ts";
@@ -204,6 +205,40 @@ describe("Artscape", async () => {
       price: { min: 220, max: 620 },
     });
     assert.deepEqual(parseArtscapeDetail("<html></html>"), { venue: "Artscape", price: null });
+  });
+});
+
+describe("Zeitz MOCAA", async () => {
+  // Captured on 2026-12-07: the cards of the listing page, and the content of two posts
+  const events = parseZeitzList(await fixture("zeitz-list.html"));
+  const byTitle = (prefix: string) => events.find((e) => e.title.startsWith(prefix))!;
+  const content = async (name: string) =>
+    (JSON.parse(await fixture(name)) as { content: { rendered: string } }).content.rendered;
+
+  it("reads every card but the online publication", () => {
+    assert.equal(events.length, 11);
+    assertWellFormed(events);
+    assert.ok(!events.some((e) => e.title.startsWith("Everything but the Exhibition")));
+    assert.equal(byTitle("SALA").category, "Exhibitions");
+  });
+
+  it("makes a long run Ongoing", () => {
+    const sala = byTitle("SALA");
+    assert.deepEqual([sala.ongoing, sala.firstDate, sala.lastDate], [true, "2023-12-15", "2027-12-19"]);
+    assert.equal(byTitle("Children’s Summer Holiday Programme: Teen").ongoing, false);
+  });
+
+  it("turns one day with a start time into a Session", async () => {
+    const party = byTitle("SHAKE THE SILO");
+    const detail = parseZeitzDetail(await content("zeitz-event.json"), party);
+    assert.deepEqual([detail.sessions, detail.times], [["2027-02-20T18:00:00.000Z"], null]);
+    assert.match(detail.description, /^Zeitz MOCAA presents SHAKE THE SILO/);
+  });
+
+  it("keeps the time range as text over several days", async () => {
+    const teens = byTitle("Children’s Summer Holiday Programme: Teen");
+    const detail = parseZeitzDetail(await content("zeitz-exhibition.json"), teens);
+    assert.deepEqual([detail.sessions, detail.times], [[], "10 am–1 pm"]);
   });
 });
 
