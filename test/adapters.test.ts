@@ -5,6 +5,7 @@ import { artscape, parseArtscapeDetail, parseArtscapeEvent, type TribeEvent } fr
 import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
 import { parseZeitzDetail, parseZeitzList, zeitz } from "../src/adapters/zeitz.ts";
 import { kirstenbosch, parseConcerts, type SanbiPost } from "../src/adapters/kirstenbosch.ts";
+import { galileo, parseGalileoPage } from "../src/adapters/galileo.ts";
 import { parsePrice } from "../src/text.ts";
 import { parseLumaDetail, parseLumaEntry, type LumaDetail, type LumaEntry } from "../src/adapters/luma.ts";
 import { fetchSource } from "../src/adapters/index.ts";
@@ -372,6 +373,36 @@ describe("Kirstenbosch", async () => {
       concert?.title,
       "Kirstenbosch Summer Sunset Concert: Rachmaninoff’s Third – The Cape Town Philharmonic Orchestra in collaboration with the Cape Town International Piano Competition",
     );
+  });
+});
+
+describe("Galileo", async () => {
+  // Captured on 2026-12-07: the cards of /movies/ page 1
+  const page = await fixture("galileo-page.html");
+  const screenings = parseGalileoPage(page);
+
+  it("reads one Event per screening, with its Venue and start", () => {
+    assert.equal(screenings.length, 10);
+    assertWellFormed(screenings);
+    const first = screenings[0]!;
+    assert.deepEqual(
+      [first.title, first.venue, first.sessions, first.category],
+      [
+        "Call Me By Your Name",
+        "Battery Park, V&A Waterfront",
+        ["2026-12-09T18:15:00.000Z"],
+        "Open-air film: Romantic Drama",
+      ],
+    );
+  });
+
+  it("stops reading pages once the screenings pass the window", async (t: TestContext) => {
+    const urls: string[] = [];
+    t.mock.method(globalThis, "fetch", async (url: string) => (urls.push(url), new Response(page)));
+    // The fixture's last screening (19 Dec) is after this window, so page 1 is enough
+    const window = { from: new Date("2026-12-07T06:00:00Z"), to: new Date("2026-12-15T06:00:00Z") };
+    await galileo.list({ window, dataDir: "unused" });
+    assert.deepEqual(urls, ["https://thegalileo.co.za/movies/"]);
   });
 });
 
