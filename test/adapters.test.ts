@@ -299,11 +299,11 @@ describe("Zeitz MOCAA", async () => {
     assert.match(byTitle("Children’s Summer Holiday Programme: Junior").image!, /^https:.*Junior-Art-Explorers/);
   });
 
-  it("refreshes postponed sessions and backfills prices in existing snapshots", async (t) => {
+  it("refreshes postponed sessions and reuses details with no published price", async (t) => {
     const party = byTitle("SHAKE THE SILO");
     const html = await content("zeitz-event.json");
     const current = { ...party, ...parseZeitzDetail(html, party) };
-    t.mock.method(globalThis, "fetch", () => Response.json({ content: { rendered: html } }));
+    const fetch = t.mock.method(globalThis, "fetch", () => Response.json({ content: { rendered: html } }));
     const source = { ...zeitz, list: async () => [party] };
     const previous = {
       ...current,
@@ -312,7 +312,10 @@ describe("Zeitz MOCAA", async () => {
       sessions: ["2026-12-10T18:00:00.000Z"],
     };
     assert.deepEqual(await fetchSource(source, ctx, [previous]), [current]);
-    assert.deepEqual(await fetchSource(source, ctx, [{ ...current, price: null }]), [current]);
+    const exhibition = byTitle("SALA");
+    const cached = { ...exhibition, description: "Collection exhibition" };
+    assert.deepEqual(await fetchSource({ ...zeitz, list: async () => [exhibition] }, ctx, [cached]), [cached]);
+    assert.equal(fetch.mock.callCount(), 1);
   });
 
   it("turns one day with a start time into a Session", async () => {

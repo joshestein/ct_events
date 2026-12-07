@@ -66,7 +66,6 @@ export const zeitz: Source = {
     refresh: (event, window, previous) =>
       event.firstDate !== previous.firstDate ||
       event.lastDate !== previous.lastDate ||
-      previous.price === null ||
       (!event.ongoing && event.firstDate <= toLocalDate(window.to)),
   },
 };
