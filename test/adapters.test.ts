@@ -198,6 +198,13 @@ describe("Artscape", async () => {
     assert.equal(closingToday?.lastDate, "2026-12-30");
   });
 
+  it("keeps the calendar price when the detail page has no ticket price", async (t) => {
+    t.mock.method(globalThis, "fetch", async () => new Response("<main></main>"));
+    const price = { min: 150, max: 150 };
+    const detail = await artscape.detail!.fetch({ ...events[0]!, price });
+    assert.deepEqual(detail.price, price);
+  });
+
   it("reads every production", () => {
     assert.equal(events.length, 10);
     assertWellFormed(events);
