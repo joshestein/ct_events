@@ -820,6 +820,15 @@ describe("Howler", async () => {
     assert.equal(parseHowlerHit(hit)[0]!.lastDate, "2026-12-11");
   });
 
+  it("shows every festival date and skips invalid or long-running listings", () => {
+    const hit = hits.find((h) => h.name.startsWith("COCOON"))!;
+    const festival = parseHowlerHit({ ...hit, end_time: "2026-12-12T11:00:00+02:00" });
+    const agenda = buildAgenda([], festival, new Date("2026-12-10T12:00:00Z"));
+    assert.deepEqual(agenda.datesOnly[0]?.dates, ["2026-12-11", "2026-12-12"]);
+    assert.deepEqual(parseHowlerHit({ ...hit, end_time: "2028-12-12T11:00:00Z" }), []);
+    assert.deepEqual(parseHowlerHit({ ...hit, start_time: "TBC" }), []);
+  });
+
   it("reads the Algolia config from the home page", () => {
     const html = '<script>window.config={"algolia":{"applicationId":"APP","apiKey":"KEY"},"google":{}}</script>';
     assert.deepEqual(parseHowlerConfig(html), { applicationId: "APP", apiKey: "KEY" });

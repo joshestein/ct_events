@@ -2,7 +2,7 @@ import { load } from "cheerio/slim";
 import { z } from "zod";
 import { getText, postJson } from "../http.ts";
 import { DESCRIPTION_MAX, collapseSpace, truncate } from "../text.ts";
-import { DAY, toLocalDate } from "../time.ts";
+import { DAY, addDays, fromLocalDateTime, toLocalDate } from "../time.ts";
 import type { Event, Source, TimeWindow } from "../types.ts";
 
 // Howler sells festivals and club nights across several countries. Its search is Algolia; the search-only key is
@@ -84,6 +84,12 @@ export function parseHowlerHit(hit: HowlerHit): Event[] {
   if (!hit.start_time || !hit.end_time || !hit.og_url) return [];
   const start = new Date(hit.start_time);
   const end = new Date(hit.end_time);
+  const duration = end.getTime() - start.getTime();
+  // Long-running passes and courses have no useful attendance schedule.
+  if (!Number.isFinite(duration) || duration < 0 || duration > 14 * DAY) return [];
+  const firstDate = toLocalDate(start);
+  const nextMorning = fromLocalDateTime(`${addDays(firstDate, 1)}T08:00:00`);
+  const lastDate = end.getTime() < Date.parse(nextMorning) ? firstDate : toLocalDate(end);
   return [
     {
       id: hit.objectID,
@@ -91,10 +97,9 @@ export function parseHowlerHit(hit: HowlerHit): Event[] {
       title: collapseSpace(hit.name),
       venue: venue || null,
       area: locality ?? suburb(address, venue),
-      sessions: [start.toISOString()],
-      firstDate: toLocalDate(start),
-      // A club night that ends after midnight belongs to the night it starts
-      lastDate: end.getTime() - start.getTime() < DAY ? toLocalDate(start) : toLocalDate(end),
+      sessions: firstDate === lastDate ? [start.toISOString()] : [],
+      firstDate,
+      lastDate,
       times: null,
       ongoing: false,
       price: null,
