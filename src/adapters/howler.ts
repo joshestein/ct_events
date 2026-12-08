@@ -1,6 +1,6 @@
 import { load } from "cheerio/slim";
 import { z } from "zod";
-import { getText, postJson } from "../http.ts";
+import { HttpError, getText, postJson } from "../http.ts";
 import { DESCRIPTION_MAX, collapseSpace, truncate } from "../text.ts";
 import { DAY, addDays, fromLocalDateTime, toLocalDate } from "../time.ts";
 import type { Event, Source, TimeWindow } from "../types.ts";
@@ -24,7 +24,11 @@ const Hit = z.object({
   primary_category_name: z.string().nullish(),
 });
 
-const Result = z.object({ hits: z.array(Hit), nbPages: z.number() });
+const Result = z.object({
+  hits: z.array(Hit),
+  nbPages: z.number().int().nonnegative(),
+  nbHits: z.number().int().nonnegative(),
+});
 const Config = z.object({ applicationId: z.string(), apiKey: z.string() });
 
 export type HowlerHit = z.infer<typeof Hit>;
@@ -35,27 +39,37 @@ export const howler: Source = {
   list: async ({ window }) => (await search(window)).flatMap(parseHowlerHit),
   detail: {
     fields: ["description", "image"],
-    fetch: async (event) => parseHowlerPage(await getText(event.url)),
+    fetch: async (event) => {
+      try {
+        return parseHowlerPage(await getText(event.url));
+      } catch (error) {
+        if (error instanceof HttpError && error.status === 404) return { description: "", image: null };
+        throw error;
+      }
+    },
   },
 };
 
 async function search(window: TimeWindow): Promise<HowlerHit[]> {
   const config = parseHowlerConfig(await getText(HOME));
   const seconds = (d: Date) => Math.floor(d.getTime() / 1000);
-  const result = Result.parse(
-    await postJson(
-      `https://${config.applicationId}-dsn.algolia.net/1/indexes/${INDEX}/query`,
-      {
-        query: "",
-        hitsPerPage: 1000,
-        numericFilters: [`end_time_stamp>=${seconds(window.from)}`, `start_time_stamp<=${seconds(window.to)}`],
-      },
-      { "X-Algolia-Application-Id": config.applicationId, "X-Algolia-API-Key": config.apiKey },
-    ),
-  );
-  // Algolia stops at 1000 hits a page. A week across all countries is ~150.
-  if (result.nbPages > 1) throw new Error(`Howler: more than one page of hits (${result.nbPages})`);
-  return result.hits;
+  const fetchPage = async (page: number) =>
+    Result.parse(
+      await postJson(
+        `https://${config.applicationId}-dsn.algolia.net/1/indexes/${INDEX}/query`,
+        {
+          page,
+          query: "",
+          hitsPerPage: 1000,
+          numericFilters: [`end_time_stamp>=${seconds(window.from)}`, `start_time_stamp<=${seconds(window.to)}`],
+        },
+        { "X-Algolia-Application-Id": config.applicationId, "X-Algolia-API-Key": config.apiKey },
+      ),
+    );
+  const { hits, nbPages, nbHits } = await fetchPage(0);
+  for (let page = 1; page < nbPages; page++) hits.push(...(await fetchPage(page)).hits);
+  if (hits.length < nbHits) throw new Error(`Howler: search returned ${hits.length} of ${nbHits} hits`);
+  return hits;
 }
 
 /** `"algolia":{"applicationId":"…","apiKey":"…"}` in the home page's inline config */

@@ -8,7 +8,7 @@ import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
 import { parseZeitzDetail, parseZeitzList, zeitz } from "../src/adapters/zeitz.ts";
 import { kirstenbosch, parseConcerts, type SanbiPost } from "../src/adapters/kirstenbosch.ts";
 import { galileo, parseGalileoPage } from "../src/adapters/galileo.ts";
-import { parseHowlerConfig, parseHowlerHit, parseHowlerPage, type HowlerHit } from "../src/adapters/howler.ts";
+import { howler, parseHowlerConfig, parseHowlerHit, parseHowlerPage, type HowlerHit } from "../src/adapters/howler.ts";
 import { norval, parseNorvalExhibitions } from "../src/adapters/norval.ts";
 import { parseWebticketsEvent, parseWebticketsPage, webtickets } from "../src/adapters/webtickets.ts";
 import { priceLabel } from "../src/format.ts";
@@ -833,6 +833,29 @@ describe("Howler", async () => {
     const html = '<script>window.config={"algolia":{"applicationId":"APP","apiKey":"KEY"},"google":{}}</script>';
     assert.deepEqual(parseHowlerConfig(html), { applicationId: "APP", apiKey: "KEY" });
     assert.throws(() => parseHowlerConfig("<html></html>"), /Algolia config not found/);
+  });
+
+  it("fetches every search page and rejects a capped result", async (t) => {
+    const ctx = { window: { from: new Date("2026-12-08"), to: new Date("2026-12-16") }, dataDir: "unused" };
+    const local = hits.find((hit) => hit.name.startsWith("COCOON"))!;
+    let nbPages = 2;
+    t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+      if (!init.body)
+        return new Response('<script>window.config={"algolia":{"applicationId":"APP","apiKey":"KEY"}}</script>');
+      const { page } = JSON.parse(String(init.body));
+      return Response.json({ hits: [page === 0 ? hits[0] : local], nbPages, nbHits: 2 });
+    });
+    assert.deepEqual(
+      (await howler.list(ctx)).map((event) => event.id),
+      [local.objectID],
+    );
+    nbPages = 1;
+    await assert.rejects(howler.list(ctx), /returned 1 of 2 hits/);
+  });
+
+  it("keeps the listing when the detail page is gone", async (t) => {
+    t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 404 }));
+    assert.deepEqual(await howler.detail!.fetch(events[0]!), { description: "", image: null });
   });
 
   it("reads description and a stable image from the event page", async () => {
