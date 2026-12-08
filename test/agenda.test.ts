@@ -308,3 +308,21 @@ describe("HTML agenda", () => {
     assert.match(page([event({ sessions: nightly(-30, 40) })]), /id="event-count">1 event</);
   });
 });
+
+describe("whenLabel", () => {
+  const label = (sessions: string[]) =>
+    whenLabel(buildAgenda(sources, [event({ sessions })], now).days.flatMap((d) => d.items)[0]!);
+  const hourly = (days: number, from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => at(days, `${String(from + i).padStart(2, "0")}:00`));
+
+  it("lists up to 4 start times", () => {
+    assert.equal(label(hourly(1, 10, 13)), "10:00 + 11:00 + 12:00 + 13:00");
+  });
+
+  it("shows more start times as a range, per day", () => {
+    assert.equal(
+      label([...hourly(1, 13, 20), ...hourly(2, 10, 20)]),
+      "Wed 13:00-20:00 (8 times), Thu 10:00-20:00 (11 times)",
+    );
+  });
+});

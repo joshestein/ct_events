@@ -39,17 +39,22 @@ const SPELLED_OUT_DAYS = 3;
 
 /**
  * "19:30", "14:00 + 19:30", "Thu 19:30, Fri 19:30, Sat 14:00 + 19:30" when Sessions are on a few days,
- * or "6 days, 10:00 + 14:00" when they are on most days
+ * or "6 days, 10:00 + 14:00" when they are on most days. Many times collapse to a range (see `clocks`).
  */
 export function sessionsLabel(item: Item): string {
   const byDate = Map.groupBy(item.sessions, (s) => toLocalDate(s));
-  const times = (sessions: string[]) => sessions.map(clock).join(" + ");
+  const times = (sessions: string[]) => clocks([...new Set(sessions.map(clock))].sort());
   if (byDate.size <= 1) return times(item.sessions);
-  if (byDate.size > SPELLED_OUT_DAYS) {
-    return `${byDate.size} days, ${[...new Set(item.sessions.map(clock))].sort().join(" + ")}`;
-  }
+  if (byDate.size > SPELLED_OUT_DAYS) return `${byDate.size} days, ${times(item.sessions)}`;
   return [...byDate].map(([date, sessions]) => `${weekdayFormat.format(noon(date))} ${times(sessions)}`).join(", ");
 }
+
+/** Above this many start times, show the first and last only */
+const LISTED_TIMES = 4;
+
+/** "14:00 + 19:30", or "10:00-20:00 (11 times)" for an attraction with hourly slots */
+const clocks = (times: string[]) =>
+  times.length > LISTED_TIMES ? `${times[0]}-${times.at(-1)} (${times.length} times)` : times.join(" + ");
 
 /** Everything about when: Sessions, free-text times, and the dates of a Run or Ongoing Event */
 export function whenLabel(item: Item): string {
