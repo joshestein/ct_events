@@ -6,12 +6,24 @@ import { baxter } from "./baxter.ts";
 import { galileo } from "./galileo.ts";
 import { kirstenbosch } from "./kirstenbosch.ts";
 import { luma } from "./luma.ts";
+import { norval } from "./norval.ts";
 import { quicket } from "./quicket.ts";
 import { webtickets } from "./webtickets.ts";
 import { zeitz } from "./zeitz.ts";
 
 /** Venues first: list order breaks ties when two Sources list the same Event */
-export const sources: Source[] = [antique, artscape, baxter, galileo, kirstenbosch, zeitz, webtickets, luma, quicket];
+export const sources: Source[] = [
+  antique,
+  artscape,
+  baxter,
+  galileo,
+  kirstenbosch,
+  norval,
+  zeitz,
+  webtickets,
+  luma,
+  quicket,
+];
 
 /**
  * Every Event the Source lists, with its detail fields. `previous` is the last good Snapshot's Events: their

@@ -8,6 +8,7 @@ import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
 import { parseZeitzDetail, parseZeitzList, zeitz } from "../src/adapters/zeitz.ts";
 import { kirstenbosch, parseConcerts, type SanbiPost } from "../src/adapters/kirstenbosch.ts";
 import { galileo, parseGalileoPage } from "../src/adapters/galileo.ts";
+import { norval, parseNorvalExhibitions } from "../src/adapters/norval.ts";
 import { parseWebticketsEvent, parseWebticketsPage, webtickets } from "../src/adapters/webtickets.ts";
 import { priceLabel } from "../src/format.ts";
 import { parsePrice } from "../src/text.ts";
@@ -679,6 +680,108 @@ describe("Webtickets", async () => {
       );
       mock.mock.restore();
     }
+  });
+});
+
+describe("Norval Foundation", async () => {
+  // Captured on 2026-12-08: the Events Calendar API, and the "Currently On" part of /exhibitions/
+  const calendar = await fixture("norval-events.json");
+  const html = await fixture("norval-exhibitions.html");
+  const exhibitions = parseNorvalExhibitions(html);
+
+  it("lists the calendar and exhibitions with their advertised dates and venues", async (t) => {
+    const window = { from: new Date("2026-12-08"), to: new Date("2026-12-15") };
+    t.mock.method(globalThis, "fetch", async (url: string) => {
+      const { pathname } = new URL(url);
+      if (pathname === "/exhibitions/") return new Response(html);
+      assert.equal(pathname, "/wp-json/tribe/events/v1/events");
+      return new Response(calendar);
+    });
+    const events = await norval.list({ window, dataDir: "" });
+    assert.deepEqual(
+      events.filter((e) => e.category === "Exhibition"),
+      exhibitions,
+    );
+    const workshops = events.filter((e) => e.title.startsWith("Holiday Art Club"));
+    assert.deepEqual(
+      workshops.map((e) => e.firstDate),
+      [
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-17",
+        "2026-12-18",
+        "2027-01-04",
+        "2027-01-05",
+        "2027-01-06",
+        "2027-01-07",
+        "2027-01-08",
+      ],
+    );
+    assert.ok(workshops.every((e) => e.lastDate === e.firstDate));
+    for (const [id, title, start] of [
+      ["9851", "Casablanca – Royale", "2027-01-30T18:15:00.000Z"],
+      ["9855", "My Best Friend’s Wedding – Royale", "2027-02-27T18:00:00.000Z"],
+    ] as const) {
+      const film = events.find((e) => e.id === id)!;
+      assert.equal(film.title, title);
+      assert.deepEqual(film.sessions, [start]);
+      const agenda = buildAgenda([galileo, norval], [film, { ...film, title, source: "galileo" }], new Date(start));
+      assert.deepEqual(
+        agenda.days[0]?.items[0]?.listing.links.map((link) => link.source),
+        ["galileo", "norval"],
+      );
+    }
+    assertWellFormed(events);
+    const talk = events.find((e) => e.title.startsWith("The Norval Exchange"))!;
+    assert.deepEqual([talk.sessions, talk.price], [["2026-12-10T16:00:00.000Z"], { min: 250, max: 250 }]);
+    assert.equal(events.find((e) => e.title.startsWith("Curator-led"))!.price, null);
+  });
+
+  it("reads each exhibition once, as Ongoing, with its artist", () => {
+    assert.equal(exhibitions.length, 9);
+    assertWellFormed(exhibitions);
+    const stern = exhibitions.find((e) => e.title.startsWith("Looking Closer to Home"))!;
+    assert.deepEqual(
+      [stern.title, stern.firstDate, stern.lastDate, stern.ongoing],
+      ["Looking Closer to Home: Irma Stern", "2026-10-02", "2027-01-10", true],
+    );
+    for (const [title, venue, area] of [
+      ["Interior Weather", "Mount Nelson", "Gardens"],
+      ["Cape Grace x Norval Foundation", "Cape Grace", "V&A Waterfront"],
+      ["Norval Student Art Prize 2026", "Norval Foundation", "Steenberg"],
+    ]) {
+      const exhibition = exhibitions.find((e) => e.title === title)!;
+      assert.deepEqual([exhibition.venue, exhibition.area], [venue, area]);
+    }
+    assert.ok(exhibitions.every((e) => e.image?.startsWith("https://")));
+  });
+
+  it("resolves relative links, ignores slider copies, and classifies short ranges", () => {
+    const card = `<div class="jet-listing-grid__item"><h5>Short show</h5>
+      <span class="elementor-shortcode">3 February – 5 February 2027</span>
+      <a class="elementor-button" href="short-show/">Read more</a>
+      <span class="fs-text-medium"><span class="jet-listing-dynamic-field__content">Artist</span></span></div>`;
+    const result = parseNorvalExhibitions(card.replace("<h5>Short show</h5>", "") + card + card);
+    assert.equal(result.length, 1);
+    const [show] = result;
+    assert.deepEqual(
+      [show?.title, show?.description, show?.firstDate, show?.ongoing, show?.url],
+      ["Short show: Artist", "", "2027-02-03", false, "https://www.norvalfoundation.org/exhibitions/short-show/"],
+    );
+    assert.throws(
+      () => parseNorvalExhibitions(html + card.replace("3 February", "TBC")),
+      /unreadable dates for Short show/,
+    );
+    assert.throws(
+      () => parseNorvalExhibitions(html + card.replace('href="short-show/"', "")),
+      /missing exhibition link for Short show/,
+    );
+  });
+
+  it("fails loudly on a page without exhibition cards", () => {
+    assert.throws(() => parseNorvalExhibitions("<html></html>"), /no exhibition cards/);
   });
 });
 
