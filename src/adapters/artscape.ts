@@ -1,3 +1,4 @@
+import { load } from "cheerio/slim";
 import { z } from "zod";
 import { getJson, getText } from "../http.ts";
 import { DESCRIPTION_MAX, decodeEntities, htmlToText, parsePrice, truncate } from "../text.ts";
@@ -81,9 +82,11 @@ export function parseArtscapeEvent(e: TribeEvent): Event {
 
 /** `<li class="production-item details-ticket"><h4>Ticket Cost</h4>R220 - R620</li>` and the hall */
 export function parseArtscapeDetail(html: string): ArtscapeDetail {
+  const $ = load(html);
   const item = (name: string) => {
-    const text = new RegExp(`details-${name}"><h4>[^<]*</h4>([^<]*)<`).exec(html)?.[1];
-    return text ? decodeEntities(text).trim() : null;
+    const row = $(`.details-${name}`).first();
+    row.find("h4").remove();
+    return htmlToText(row);
   };
   const hall = item("location");
   const price = item("ticket");

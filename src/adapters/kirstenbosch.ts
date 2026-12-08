@@ -1,3 +1,4 @@
+import { load } from "cheerio/slim";
 import { z } from "zod";
 import { request } from "../http.ts";
 import { DESCRIPTION_MAX, decodeEntities, htmlToText, truncate } from "../text.ts";
@@ -42,45 +43,43 @@ export const kirstenbosch: Source = {
 };
 
 export function parseConcerts(post: SanbiPost): Event[] {
-  const rows = post.content.rendered.split(/<tr[\s>]/).slice(1);
-  return rows.flatMap((row, index) => {
-    if (!/<td\b/.test(row)) return [];
-    // Cell contents, after each <td ...> tag's attributes
-    const [who = "", about = ""] = row
-      .split(/<td\b/)
-      .slice(1)
-      .map((cell) => cell.slice(cell.indexOf(">") + 1));
-    const nameAndDate = htmlToText(who);
-    const description = htmlToText(about);
-    if (/^event name:?$/i.test(nameAndDate) && /^descriptions?:?$/i.test(description)) return [];
-    const date = /\b(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})\b/.exec(nameAndDate);
-    if (!date) throw new Error(`Kirstenbosch: unreadable concert date in post ${post.id}, row ${index + 1}`);
-    const artist = nameAndDate.slice(0, date.index).trim();
-    const day = `${date[3]}-${date[2]!.padStart(2, "0")}-${date[1]!.padStart(2, "0")}`;
-    // The wording varies ("music from 17:15", "take the stage at 17:15"), but the first time after the gate time
-    // is the start
-    const start = /\b(\d{1,2})[:h](\d{2})\b/.exec(description.replace(/gates? open at \d{1,2}[:h]\d{2}/i, ""));
-    return [
-      {
-        id: `${post.id}-${day}`,
-        source: "kirstenbosch",
-        title: `${SERIES}: ${artist}`,
-        venue: "Kirstenbosch Garden",
-        area: "Newlands",
-        sessions: start
-          ? [new Date(fromLocalDateTime(`${day}T${start[1]!.padStart(2, "0")}:${start[2]}:00`)).toISOString()]
-          : [],
-        firstDate: day,
-        lastDate: day,
-        times: null,
-        ongoing: false,
-        price: null,
-        soldOut: false,
-        description: truncate(description, DESCRIPTION_MAX),
-        category: "Music",
-        url: post.link,
-        image: null,
-      } satisfies Event,
-    ];
-  });
+  const $ = load(post.content.rendered);
+  return $("tr")
+    .toArray()
+    .flatMap((row, index) => {
+      const cells = $(row).children("td");
+      if (!cells.length) return [];
+      const nameAndDate = htmlToText(cells.eq(0));
+      const description = htmlToText(cells.eq(1));
+      if (/^event name:?$/i.test(nameAndDate) && /^descriptions?:?$/i.test(description)) return [];
+      const date = /\b(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})\b/.exec(nameAndDate);
+      if (!date) throw new Error(`Kirstenbosch: unreadable concert date in post ${post.id}, row ${index + 1}`);
+      const artist = nameAndDate.slice(0, date.index).trim();
+      const day = `${date[3]}-${date[2]!.padStart(2, "0")}-${date[1]!.padStart(2, "0")}`;
+      // The wording varies ("music from 17:15", "take the stage at 17:15"), but the first time after the gate time
+      // is the start
+      const start = /\b(\d{1,2})[:h](\d{2})\b/.exec(description.replace(/gates? open at \d{1,2}[:h]\d{2}/i, ""));
+      return [
+        {
+          id: `${post.id}-${day}`,
+          source: "kirstenbosch",
+          title: `${SERIES}: ${artist}`,
+          venue: "Kirstenbosch Garden",
+          area: "Newlands",
+          sessions: start
+            ? [new Date(fromLocalDateTime(`${day}T${start[1]!.padStart(2, "0")}:${start[2]}:00`)).toISOString()]
+            : [],
+          firstDate: day,
+          lastDate: day,
+          times: null,
+          ongoing: false,
+          price: null,
+          soldOut: false,
+          description: truncate(description, DESCRIPTION_MAX),
+          category: "Music",
+          url: post.link,
+          image: null,
+        } satisfies Event,
+      ];
+    });
 }
