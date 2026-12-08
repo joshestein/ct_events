@@ -1,3 +1,4 @@
+import { load, type CheerioAPI } from "cheerio/slim";
 import type { Event } from "./types.ts";
 
 /** Cap on a stored description. The page and events.md cut it shorter. */
@@ -15,15 +16,13 @@ export function decodeEntities(s: string): string {
   });
 }
 
-/** Plain text from an HTML fragment: block ends become spaces, whitespace collapses */
-export function htmlToText(html: string): string {
-  const text = html
-    .replace(/<(script|style)\b.*?<\/\1>/gis, " ")
-    .replace(/<\/?(p|div|br|li|ul|ol|h\d)\b[^>]*>/gi, " ")
-    .replace(/<[^>]*>/g, "")
-    // Sources that cut HTML at a length can leave half a tag at the end
-    .replace(/<[^>]*$/, "");
-  return collapseSpace(decodeEntities(text));
+/** Readable text from HTML or a selected subtree, preserving spaces between blocks. */
+export function htmlToText(html: string | ReturnType<CheerioAPI>): string {
+  const root = typeof html === "string" ? load(html).root() : html.clone();
+  root.find("script, style").remove();
+  root.find("br").replaceWith(" ");
+  root.find("p, div, li, ul, ol, h1, h2, h3, h4, h5, h6").before(" ").after(" ");
+  return collapseSpace(root.text());
 }
 
 export const collapseSpace = (s: string) => s.replace(/\s+/g, " ").trim();

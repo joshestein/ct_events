@@ -1,6 +1,7 @@
+import { load, type CheerioAPI } from "cheerio/slim";
 import { z } from "zod";
 import { getJson, getText, request } from "../http.ts";
-import { DESCRIPTION_MAX, decodeEntities, htmlToText, parsePrice, truncate } from "../text.ts";
+import { DESCRIPTION_MAX, htmlToText, parsePrice, truncate } from "../text.ts";
 import { daysBetween, fromLocalDateTime, parseClock, parseLocalDate, toLocalDate } from "../time.ts";
 import type { Event, Source } from "../types.ts";
 
@@ -24,14 +25,13 @@ export const zeitz: Source = {
   id: "zeitz",
   name: "Zeitz MOCAA",
   list: async () => {
-    const html = await getText(LISTING);
-    const events = parseZeitzList(html);
-    const buttons = html.matchAll(/<button\b[^>]*?\sclass\s*=\s*(["'])(.*?)\1/gis);
-    if (!Array.from(buttons).some((button) => button[2]!.split(/\s+/).includes("zeitz-grid__load-more"))) return events;
+    const $ = load(await getText(LISTING));
+    const events = readCards($);
+    if (!$("button.zeitz-grid__load-more").length) return events;
 
-    const nonce = /var zeitzExhibitionsData\s*=\s*\{[^;]*?"nonce"\s*:\s*"([^"]+)"/.exec(html)?.[1];
-    const perPage = /data-zeitz-grid="exhibitions"[^>]*data-per-page="(\d+)"/.exec(html)?.[1];
-    if (!nonce || !perPage) throw new Error("Zeitz: missing grid pagination settings");
+    const nonce = /var zeitzExhibitionsData\s*=\s*\{[^;]*?"nonce"\s*:\s*"([^"]+)"/.exec($("script").text())?.[1];
+    const perPage = $('[data-zeitz-grid="exhibitions"]').attr("data-per-page") ?? "";
+    if (!nonce || !/^\d+$/.test(perPage)) throw new Error("Zeitz: missing grid pagination settings");
     for (let page = 2; ; page++) {
       const body = new URLSearchParams({
         action: "zeitz_load_exhibitions",
@@ -71,19 +71,21 @@ export const zeitz: Source = {
 };
 
 export function parseZeitzList(html: string): Event[] {
-  const cards = html.split(/<article class="zeitz-grid__item zeitz-card"/).slice(1);
-  if (cards.length === 0) throw new Error("Zeitz: no cards on listing page");
-  return cards.flatMap((card) => {
-    const field = (re: RegExp) => {
-      const text = re.exec(card)?.[1];
-      return text ? decodeEntities(text).replace(/\s+/g, " ").trim() : null;
-    };
-    const id = field(/data-[a-z]+-id="(\d+)"/);
-    const url = field(/<a href="([^"]+)" class="zeitz-card__link"/);
-    const title = field(/class="zeitz-card__title[^"]*">([^<]*)</);
-    const dates = field(/class="zeitz-card__date">([^<]*)</);
-    const category = field(/class="zeitz-card__subtitle">([^<]*)</);
-    if (!id || !url || !title || !dates) throw new Error(`Zeitz: unreadable card ${id ?? url ?? "?"}`);
+  return readCards(load(html));
+}
+
+function readCards($: CheerioAPI): Event[] {
+  const cards = $("article.zeitz-grid__item.zeitz-card");
+  if (!cards.length) throw new Error("Zeitz: no cards on listing page");
+  return cards.toArray().flatMap((el) => {
+    const card = $(el);
+    const id = card.attr("data-exhibition-id") ?? card.attr("data-event-id");
+    const url = card.find("a.zeitz-card__link").attr("href");
+    const title = htmlToText(card.find(".zeitz-card__title"));
+    const dates = htmlToText(card.find(".zeitz-card__date"));
+    const category = htmlToText(card.find(".zeitz-card__subtitle"));
+    if (!id || !/^\d+$/.test(id) || !url || !title || !dates)
+      throw new Error(`Zeitz: unreadable card ${id ?? url ?? "?"}`);
     // An online publication is not an in-person Event
     if (category && /\bonline\b/i.test(category)) return [];
 
@@ -107,7 +109,7 @@ export function parseZeitzList(html: string): Event[] {
         description: "",
         category: category ? category[0] + category.slice(1).toLowerCase() : null,
         url,
-        image: field(/<img[^>]*\sdata-lazy-src="([^"]+)"/) ?? field(/<img[^>]*\ssrc="([^"]+)"/),
+        image: card.find("img[data-lazy-src]").attr("data-lazy-src") ?? card.find("img[src]").attr("src") ?? null,
       } satisfies Event,
     ];
   });
@@ -117,10 +119,10 @@ export function parseZeitzList(html: string): Event[] {
 const TIME_RANGE = /(\d{1,2}(?::\d{2})?\s?[ap]\.?m\.?)\s?[–-]\s?(\d{1,2}(?::\d{2})?\s?[ap]\.?m\.?)/i;
 
 /** Each entry tier starts with the participant fee. Later amounts can be for accompanying adults. */
-function admissionPrice(html: string): Event["price"] {
+function admissionPrice($: CheerioAPI): Event["price"] {
   const prices = [];
-  for (const block of html.matchAll(/<(p|h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
-    const text = htmlToText(block[2]!);
+  for (const block of $("p, h1, h2, h3, h4, h5, h6")) {
+    const text = htmlToText($(block));
     const fee =
       /^(?:entry for\b[^.!?]*?|contribution|admission|ticket price)\s*:?\s*\b((?:ZAR|R)\s*\d[\d,]*(?:\.\d+)?|free\b)/i.exec(
         text,
@@ -134,14 +136,15 @@ function admissionPrice(html: string): Event["price"] {
 }
 
 export function parseZeitzDetail(contentHtml: string, event: Event): ZeitzDetail {
-  const text = htmlToText(contentHtml);
+  const $ = load(contentHtml);
+  const text = htmlToText($.root());
   const range = event.ongoing ? null : TIME_RANGE.exec(text);
   const start = range ? parseClock(range[1]!) : null;
   // One day with a start time is a Session. Over several days, keep the range as text.
   const oneDay = event.firstDate === event.lastDate;
   return {
     description: truncate(text, DESCRIPTION_MAX),
-    price: admissionPrice(contentHtml),
+    price: admissionPrice($),
     sessions: oneDay && start ? [new Date(fromLocalDateTime(`${event.firstDate}T${start}:00`)).toISOString()] : [],
     times: range && !(oneDay && start) ? `${range[1]}–${range[2]}` : null,
   };

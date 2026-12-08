@@ -1,5 +1,6 @@
+import { load } from "cheerio/slim";
 import { getText } from "../http.ts";
-import { DESCRIPTION_MAX, decodeEntities, htmlToText, parsePrice, truncate } from "../text.ts";
+import { DESCRIPTION_MAX, htmlToText, parsePrice, truncate } from "../text.ts";
 import { parseLocalDate, toLocalDate } from "../time.ts";
 import type { Event, Source } from "../types.ts";
 
@@ -27,68 +28,55 @@ export const baxter: Source = {
 };
 
 export function parseBaxterList(html: string): Event[] {
-  const start = html.indexOf('class="view-content"');
-  if (start < 0) throw new Error("Baxter: no event list on page");
-  // The page's own node is also an <article>: keep event teasers only
-  const articles = html
-    .slice(start)
-    .split(/<article about="/)
-    .filter((a) => a.startsWith("/events/"));
-  return articles.map((article) => {
-    const path = article.slice(0, article.indexOf('"'));
-    const title = /<h3 class="node__title[^"]*">.*?<span[^>]*>(.*?)<\/span>/s.exec(article)?.[1];
-    const from = /class="date--start">(.*?)</.exec(article)?.[1];
-    const to = /class="date--end">\(Ends (.*?)\)</.exec(article)?.[1];
-    if (!title || !from) throw new Error(`Baxter: unreadable list entry ${path}`);
-    const image = /<img[^>]*src="([^"]+)"/.exec(article)?.[1];
-    const summary = /field--name-body[^>]*>(.*?)<\/div>/s.exec(article)?.[1] ?? "";
-    const firstDate = parseLocalDate(from);
-    return {
-      id: path.replace(/^\/events\//, ""),
-      source: "baxter",
-      title: decodeEntities(title).trim(),
-      venue: VENUE,
-      area: "Rondebosch",
-      sessions: [],
-      firstDate,
-      lastDate: to ? parseLocalDate(to) : firstDate,
-      times: null,
-      ongoing: false,
-      price: null,
-      soldOut: false,
-      description: htmlToText(summary),
-      category: null,
-      url: new URL(path, BASE).toString(),
-      image: image ? new URL(decodeEntities(image), BASE).toString() : null,
-    } satisfies Event;
-  });
+  const $ = load(html);
+  const list = $(".view-content");
+  if (!list.length) throw new Error("Baxter: no event list on page");
+  return list
+    .find('article[about^="/events/"]')
+    .toArray()
+    .map((el) => {
+      const article = $(el);
+      const path = article.attr("about")!;
+      const title = htmlToText(article.find("h3.node__title").first());
+      const from = article.find(".date--start").first().text();
+      const to = article.find(".date--end").first().text();
+      if (!title || !from) throw new Error(`Baxter: unreadable list entry ${path}`);
+      const image = article.find("img[src]").first().attr("src");
+      const firstDate = parseLocalDate(from);
+      return {
+        id: path.replace(/^\/events\//, ""),
+        source: "baxter",
+        title,
+        venue: VENUE,
+        area: "Rondebosch",
+        sessions: [],
+        firstDate,
+        lastDate: to ? parseLocalDate(to) : firstDate,
+        times: null,
+        ongoing: false,
+        price: null,
+        soldOut: false,
+        description: htmlToText(article.find(".field--name-body").first()),
+        category: null,
+        url: new URL(path, BASE).toString(),
+        image: image ? new URL(image, BASE).toString() : null,
+      } satisfies Event;
+    });
 }
 
 export function parseBaxterDetail(html: string): BaxterDetail {
   // One <p> per fact: "Price: R180 - R200", "Time: 20:15", "Saturday Matinee: 15:00", "Duration: 60 mins"
-  const facts = [...(innerDiv(html, "field--name-field-info") ?? "").matchAll(/<p\b[^>]*>(.*?)<\/p>/gs)]
-    .map(([, p]) => htmlToText(p ?? ""))
-    .filter(Boolean);
+  const $ = load(html);
+  const facts = $(".field--name-field-info")
+    .first()
+    .find("p")
+    .toArray()
+    .map((el) => htmlToText($(el)));
   const priceFact = facts.find((f) => /^(price|tickets?)\b/i.test(f));
   const times = facts.filter((f) => /\d{1,2}[:h]\d{2}/.test(f) && !/^(price|duration)\b/i.test(f));
   return {
-    description: truncate(htmlToText(innerDiv(html, "field--name-body") ?? ""), DESCRIPTION_MAX),
+    description: truncate(htmlToText($(".field--name-body").first()), DESCRIPTION_MAX),
     price: priceFact ? parsePrice(priceFact) : null,
     times: times.length ? times.map((t) => t.replace(/^times?:\s*/i, "")).join(". ") : null,
   };
-}
-
-/** Inner HTML of the first <div> whose class contains `className`, with nested divs */
-function innerDiv(html: string, className: string): string | null {
-  const open = new RegExp(`<div[^>]*class="[^"]*${className}[^"]*"[^>]*>`).exec(html);
-  if (!open) return null;
-  const start = open.index + open[0].length;
-  const tag = /<(\/?)div\b[^>]*>/g;
-  tag.lastIndex = start;
-  let depth = 1;
-  for (let m = tag.exec(html); m; m = tag.exec(html)) {
-    depth += m[1] ? -1 : 1;
-    if (depth === 0) return html.slice(start, m.index);
-  }
-  return null;
 }

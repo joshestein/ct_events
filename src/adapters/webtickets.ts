@@ -1,6 +1,6 @@
 import { load, type CheerioAPI } from "cheerio/slim";
 import { getText, mapLimit, postJson } from "../http.ts";
-import { DESCRIPTION_MAX, collapseSpace, parsePrice, truncate } from "../text.ts";
+import { DESCRIPTION_MAX, collapseSpace, htmlToText, parsePrice, truncate } from "../text.ts";
 import { checkedLocalDate, fromLocalDateTime, toLocalDate } from "../time.ts";
 import type { Event, Source, TimeWindow } from "../types.ts";
 
@@ -170,15 +170,12 @@ export function parseWebticketsEvent(html: string) {
 
 function eventDetails($: CheerioAPI): Pick<Event, "description" | "category"> {
   const description = $("#EventPanel_event_description");
-  description.find("script, style").remove();
-  description.find("br").replaceWith(" ");
-  description.find("p, div, li, ul, ol, h1, h2, h3, h4, h5, h6").before(" ").after(" ");
   const categories = $(".event-category")
     .toArray()
     .map((el) => collapseSpace($(el).text()))
     .filter(Boolean);
   return {
-    description: truncate(collapseSpace(description.text()), DESCRIPTION_MAX),
+    description: truncate(htmlToText(description), DESCRIPTION_MAX),
     category: categories.join(", ") || null,
   };
 }
