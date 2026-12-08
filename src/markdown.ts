@@ -4,7 +4,7 @@ import { collapseSpace, truncate } from "./text.ts";
 import type { Source } from "./types.ts";
 
 /** See README "Rules": short descriptions keep the file near 40k tokens, inside LLM fetch limits */
-const DESCRIPTION_MAX = 300;
+const DESCRIPTION_MAX = 200;
 
 /** events.md: the same Events as the page, as plain text for an LLM to read and judge */
 export function renderMarkdown(agenda: Agenda, sources: Source[], generatedAt: Date): string {
