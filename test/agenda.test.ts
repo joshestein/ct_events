@@ -272,6 +272,7 @@ describe("sameVenue", () => {
     assert.ok(sameVenue("Artscape Opera House", "Artscape, Opera House, Cape Town"));
     assert.ok(sameVenue("Baxter Theatre", "The Pam Golding Theatre at The Baxter"));
     assert.ok(sameVenue("Kirstenbosch Garden", "Kirstenbosch, Cape Town"));
+    assert.ok(sameVenue("Norval Foundation", "Norval Foundation Steenberg Western Cape"));
     assert.ok(!sameVenue("Artscape Opera House", "Concert Hall - Baxter Theatre Centre"));
   });
 });

@@ -162,6 +162,8 @@ const VENUE_ALIASES = new Map([
   ["kirstenbosch garden", "kirstenbosch"],
   ["kirstenbosch national botanical garden", "kirstenbosch"],
   ["cape town city hall", "city hall"],
+  // Webtickets adds the suburb and province without commas
+  ["norval foundation steenberg western cape", "norval foundation"],
 ]);
 
 function venueKey(venue: string | null): string {
