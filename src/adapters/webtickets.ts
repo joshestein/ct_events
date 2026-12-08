@@ -1,6 +1,6 @@
 import { getText, mapLimit, postJson } from "../http.ts";
-import { DESCRIPTION_MAX, decodeEntities, htmlToText, parsePrice, truncate } from "../text.ts";
-import { fromLocalDateTime, parseLocalDate, toLocalDate } from "../time.ts";
+import { DESCRIPTION_MAX, collapseSpace, decodeEntities, htmlToText, parsePrice, truncate } from "../text.ts";
+import { checkedLocalDate, fromLocalDateTime, toLocalDate } from "../time.ts";
 import type { Event, Source, TimeWindow } from "../types.ts";
 
 const BASE = "https://www.webtickets.co.za/v2/";
@@ -19,17 +19,16 @@ export const webtickets: Source = {
   name: "Webtickets",
   list: async ({ window }) => {
     const cards = [];
-    let total: number | undefined;
-    for (let page = 1; ; page++) {
+    let total = 1;
+    for (let page = 1; page <= total; page++) {
       const html = await getText(page === 1 ? LISTING : `${LISTING}&page=${page}`);
       const pager = /Page (\d+) of (\d+)/.exec(html);
       const pages = Number(pager?.[2]);
-      if (Number(pager?.[1]) !== page || pages < page || pages > MAX_PAGES || (total && pages !== total)) {
+      if (Number(pager?.[1]) !== page || pages < page || pages > MAX_PAGES || (page > 1 && pages !== total)) {
         throw new Error(`Webtickets: unexpected pagination on page ${page}: ${pager?.[0] ?? "missing page count"}`);
       }
       total = pages;
       cards.push(...parseCards(html));
-      if (page === pages) break;
     }
     const today = toLocalDate(window.from);
     return mapLimit(cards, 4, async ({ event, fromStart }) =>
@@ -49,30 +48,23 @@ export function parseWebticketsPage(html: string): Event[] {
   return parseCards(html).map(({ event }) => event);
 }
 
-const MONTH_NAME =
-  /^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)$/i;
-
-function checkedDay(day: string, month: string, year: string): string | null {
-  if (!MONTH_NAME.test(month)) return null;
-  const iso = parseLocalDate(`${day} ${month} ${year}`);
-  const parsed = new Date(`${iso}T00:00:00Z`);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(iso) ? iso : null;
-}
+const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 function schedule(text: string) {
-  const range = /^(\d{1,2})(?: ([a-z]+) (\d{4}))? [–-] (\d{1,2}) ([a-z]+) (\d{4})$/i.exec(text);
+  // Both "4 December 2026 – 2 January 2027" and "8 - 19 December 2026" occur in the listing.
+  const range = /^(.+) [–-] (\d{1,2} (.+))$/.exec(text);
   if (range) {
-    const firstDate = checkedDay(range[1]!, range[2] ?? range[5]!, range[3] ?? range[6]!);
-    const lastDate = checkedDay(range[4]!, range[5]!, range[6]!);
+    const [, start, end, monthAndYear] = range;
+    const firstDate = checkedLocalDate(/^\d{1,2}$/.test(start!) ? `${start} ${monthAndYear}` : start!);
+    const lastDate = checkedLocalDate(end!);
     if (!firstDate || !lastDate || firstDate > lastDate) return null;
     return { firstDate, lastDate, sessions: [], fromStart: false };
   }
-  const when = /^(From )?(\d{1,2}) ([a-z]+) (\d{4})(?: ((?:[01]\d|2[0-3]):[0-5]\d))?$/i.exec(text);
-  if (!when || (when[1] && !when[5])) return null; // Date-only "From" cards are always-on tickets.
-  const day = checkedDay(when[2]!, when[3]!, when[4]!);
+  const [, from, date, time] = /^(From )?(.+?)(?: (\d{2}:\d{2}))?$/i.exec(text) ?? [];
+  if (!date || (from && !time) || (time && !CLOCK.test(time))) return null;
+  const day = checkedLocalDate(date);
   if (!day) return null;
-  const sessions = when[5] ? [sessionStart(day, when[5])] : [];
-  return { firstDate: day, lastDate: day, sessions, fromStart: !!when[1] };
+  return { firstDate: day, lastDate: day, sessions: time ? [sessionStart(day, time)] : [], fromStart: !!from };
 }
 
 function sessionStart(day: string, time: string) {
@@ -80,40 +72,39 @@ function sessionStart(day: string, time: string) {
 }
 
 function parseCards(html: string): { event: Event; fromStart: boolean }[] {
-  return html
-    .split('<div class="product-card mb-30">')
-    .slice(1)
-    .flatMap((card) => {
-      const field = (re: RegExp) => {
-        const text = re.exec(card)?.[1];
-        return text ? decodeEntities(text).replace(/\s+/g, " ").trim() : null;
-      };
-      const id = field(/event\.aspx\?itemid=(\d+)/);
-      const title = field(/class="product-card-title[^"]*">\s*<a[^>]*>([^<]*)</);
-      const venue = field(/product-card-venue"><li>([^<]*)</);
-      const when = schedule(field(/product-card-meta">([^<]*)</) ?? "");
-      if (!id || !title || !venue || !CAPE_TOWN.test(venue) || !when) return [];
-      const { fromStart, ...dates } = when;
-      const price = field(/product-card-price">([^<]*)</);
-      const image = field(/<img src="([^"]+)"/);
-      const event: Event = {
-        id,
-        source: "webtickets",
-        title,
-        venue,
-        area: null,
-        ...dates,
-        times: null,
-        ongoing: false,
-        price: price ? parsePrice(price) : null,
-        soldOut: false,
-        description: "",
-        category: null,
-        url: `${BASE}event.aspx?itemid=${id}`,
-        image: image ? encodeURI(image) : null,
-      };
-      return [{ event, fromStart }];
-    });
+  const cards = [];
+  for (const card of html.split('<div class="product-card mb-30">').slice(1)) {
+    const field = (re: RegExp) => {
+      const text = re.exec(card)?.[1];
+      return text ? collapseSpace(decodeEntities(text)) : null;
+    };
+    const id = field(/event\.aspx\?itemid=(\d+)/);
+    const title = field(/class="product-card-title[^"]*">\s*<a[^>]*>([^<]*)</);
+    const venue = field(/product-card-venue"><li>([^<]*)</);
+    const when = schedule(field(/product-card-meta">([^<]*)</) ?? "");
+    if (!id || !title || !venue || !CAPE_TOWN.test(venue) || !when) continue;
+    const { fromStart, ...dates } = when;
+    const price = field(/product-card-price">([^<]*)</);
+    const image = field(/<img src="([^"]+)"/);
+    const event: Event = {
+      id,
+      source: "webtickets",
+      title,
+      venue,
+      area: null,
+      ...dates,
+      times: null,
+      ongoing: false,
+      price: parsePrice(price ?? ""),
+      soldOut: false,
+      description: "",
+      category: null,
+      url: `${BASE}event.aspx?itemid=${id}`,
+      image: image ? encodeURI(image) : null,
+    };
+    cards.push({ event, fromStart });
+  }
+  return cards;
 }
 
 /** The listing keeps the first start of the day even after it passes. Read the booking calendar for
@@ -123,30 +114,38 @@ async function readBookingTimes(event: Event, window: TimeWindow): Promise<Event
   const today = toLocalDate(window.from);
   const until = toLocalDate(window.to);
   const sessions = new Set(event.sessions);
-  let nextDay: string | undefined;
-  const slots = html.matchAll(/onclick=setPerformance\((\d+),(\d+),'(\d{1,2})-([A-Za-z]{3})-(\d{4})'\)/gi);
-  for (const [, id, category, date, month, year] of slots) {
-    if (id !== event.id) continue;
-    const day = checkedDay(date!, month!, year!);
-    if (!day || day < today || day > until) continue;
-    if (day > today) nextDay ??= day;
-    if (day !== today && day !== nextDay) continue;
-    const result = await postJson(`${BASE}Ajax.aspx/displayPerformances`, {
-      eventid: Number(id),
-      eventcategoryid: Number(category),
-      date: `${date}-${month}-${year}`,
-      hascategories: /var hascategories = 'true'/i.test(html) ? "true" : "false",
-      ispos: "false",
-    });
-    if (!result || typeof result !== "object" || !("d" in result) || typeof result.d !== "string")
-      throw new Error(`Webtickets: invalid performance response for ${id} on ${day}`);
-    for (const [, contents] of result.d.matchAll(/<div class=['"]ec-time['"]>(.*?)<\/div>/gs)) {
-      const time = htmlToText(contents!);
-      if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) sessions.add(sessionStart(day, time));
-    }
+  const hasCategories = /var hascategories = 'true'/i.test(html);
+  // Sort by day: "the next day" must not depend on the order of the calendar's HTML
+  const slots = Array.from(
+    html.matchAll(/onclick=setPerformance\((\d+),(\d+),'(\d{1,2}-[A-Za-z]{3}-\d{4})'\)/gi),
+    ([, id, category, date]) => ({ id, category, date, day: checkedLocalDate(date!.replaceAll("-", " ")) }),
+  )
+    .filter(({ id, day }) => id === event.id && day && day >= today && day <= until)
+    .sort((a, b) => a.day!.localeCompare(b.day!));
+  const nextDay = slots.find(({ day }) => day! > today)?.day;
+  for (const { category, date, day } of slots) {
+    if (!day || (day !== today && day !== nextDay)) continue;
+    const times = await performanceTimes(event.id, category!, date!, hasCategories);
+    for (const time of times) sessions.add(sessionStart(day, time));
   }
   const starts = [...sessions].sort();
   return { ...event, ...parseWebticketsEvent(html), sessions: starts, lastDate: toLocalDate(starts.at(-1)!) };
+}
+
+async function performanceTimes(id: string, category: string, date: string, hasCategories: boolean): Promise<string[]> {
+  const result = await postJson(`${BASE}Ajax.aspx/displayPerformances`, {
+    eventid: Number(id),
+    eventcategoryid: Number(category),
+    date,
+    hascategories: String(hasCategories),
+    ispos: "false",
+  });
+  if (!result || typeof result !== "object" || !("d" in result) || typeof result.d !== "string") {
+    throw new Error(`Webtickets: invalid performance response for ${id} on ${date}`);
+  }
+  return Array.from(result.d.matchAll(/<div class=['"]ec-time['"]>(.*?)<\/div>/gs), ([, body]) =>
+    htmlToText(body!),
+  ).filter((time) => CLOCK.test(time));
 }
 
 export function parseWebticketsEvent(html: string): Pick<Event, "description" | "category"> {
