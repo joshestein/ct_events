@@ -597,7 +597,8 @@ describe("Webtickets", async () => {
       if (url.includes("category.aspx")) return new Response("Page 1 of 1" + card("From 08 Dec 2026 10:00"));
       if (url.includes("event.aspx"))
         return new Response(
-          ["08", "09", "10"].map((day) => `<a onclick=setPerformance(1,0,'${day}-Dec-2026')>`).join(""),
+          // Out of order: the next day is the 9th, not the first slot in the HTML
+          ["10", "09", "08"].map((day) => `<a onclick=setPerformance(1,0,'${day}-Dec-2026')>`).join(""),
         );
       assert.match(url, /Ajax.aspx\/displayPerformances$/);
       dates.push(JSON.parse(String(init.body)).date);
