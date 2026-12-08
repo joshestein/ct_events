@@ -1,4 +1,5 @@
-export type SourceId = "antique" | "artscape" | "baxter" | "galileo" | "kirstenbosch" | "luma" | "quicket" | "zeitz";
+export type SourceId =
+  "antique" | "artscape" | "baxter" | "galileo" | "kirstenbosch" | "luma" | "quicket" | "webtickets" | "zeitz";
 
 /** See CONTEXT.md "Event" */
 export type Event = {

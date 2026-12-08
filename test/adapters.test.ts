@@ -8,6 +8,7 @@ import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
 import { parseZeitzDetail, parseZeitzList, zeitz } from "../src/adapters/zeitz.ts";
 import { kirstenbosch, parseConcerts, type SanbiPost } from "../src/adapters/kirstenbosch.ts";
 import { galileo, parseGalileoPage } from "../src/adapters/galileo.ts";
+import { parseWebticketsEvent, parseWebticketsPage, webtickets } from "../src/adapters/webtickets.ts";
 import { priceLabel } from "../src/format.ts";
 import { parsePrice } from "../src/text.ts";
 import { parseLumaDetail, parseLumaEntry, type LumaDetail, type LumaEntry } from "../src/adapters/luma.ts";
@@ -523,6 +524,112 @@ describe("Antique", async () => {
     const unknown = { ...first, date: "2026-12-09 19:30:00", ticketsleft: null };
     assert.equal(badge(parseShow({ ...current, performances: [first, unknown] }), "2026-12-07"), false);
     assert.equal(badge(parseShow({ ...current, external: 1 }), "2026-12-07"), false);
+  });
+});
+
+describe("Webtickets", async () => {
+  // Captured on 2026-12-08: page 1 of 7 of the Western Cape listing, and one Labia film page
+  const page = await fixture("webtickets-page.html");
+  const events = parseWebticketsPage(page);
+  const byTitle = (prefix: string) => events.find((e) => e.title.startsWith(prefix));
+
+  const card = (meta: string) =>
+    `<div class="product-card mb-30"><a href="event.aspx?itemid=1"></a><div class="product-card-meta">${meta}</div>` +
+    `<h3 class="product-card-title"> <a href="x">Show</a></h3><ul class="product-card-category product-card-venue"><li>Labia Theatre</li></ul>`;
+  it("reads Cape Town cards with the next start as a Session", () => {
+    assert.equal(events.length, 30);
+    assert.equal(byTitle("Langa walking tour")?.venue, "Guga S'thebe");
+    assert.equal(priceLabel(byTitle("Canal Walk Holiday Ice Slides")!.price), "From R35");
+    for (const [prefix, start, end] of [
+      ["Nik Rabinowitz", "2026-12-04", "2027-01-02"],
+      ["PLAIN CHRISTMAS", "2026-12-08", "2026-12-19"],
+    ] as const) {
+      const event = byTitle(prefix)!;
+      assert.deepEqual([event.firstDate, event.lastDate, event.sessions], [start, end, []]);
+    }
+    assertWellFormed(events);
+    assert.deepEqual(
+      [byTitle("WICKER")?.venue, byTitle("WICKER")?.sessions, byTitle("WICKER")?.price],
+      ["Labia Theatre", ["2026-12-08T09:30:00.000Z"], { min: 90, max: 90 }],
+    );
+  });
+
+  it("skips cards outside Cape Town, always-on tickets and free-text dates", () => {
+    // Gansbaai and Mossel Bay are outside Cape Town; Simon's Town is in it
+    const sharks = events.filter((e) => e.title.startsWith("Shark Cage Diving")).map((e) => e.venue);
+    assert.deepEqual(sharks, ["Simon's Town"]);
+    // "From 08 Dec 2026" with no time: museum entry, the cableway
+    assert.equal(byTitle("Table Mountain Cableway"), undefined);
+    assert.equal(parseWebticketsPage(card("February 05, 2027 - February 07, 2027")).length, 0);
+    assert.deepEqual(parseWebticketsPage(card("07 Mar 2027"))[0]?.sessions, []);
+    assert.equal(
+      parseWebticketsPage(card("07 Mar 2027").replace("Labia Theatre", "KKNK Feesterrein, Oudtshoorn")).length,
+      0,
+    );
+  });
+
+  it("skips malformed dates per card", () => {
+    for (const bad of ["08 Dce 2026 11:30", "08 Dec 2026 25:00", "31 Feb 2026", "8 - 1 December 2026"]) {
+      assert.equal(parseWebticketsPage(card(bad) + card("07 Mar 2027")).length, 1);
+    }
+  });
+
+  it("accepts local venues and rejects unrelated waterfronts and partial suburb names", () => {
+    const at = (venue: string) => parseWebticketsPage(card("07 Mar 2027").replace("Labia Theatre", venue)).length;
+    for (const local of ["V&amp;A Waterfront", "Guga S’thebe", "Gordon’s Bay", "Strand", "GrandWest", "Masque Theatre"])
+      assert.equal(at(local), 1);
+    for (const outside of ["Knysna Waterfront", "Strandfontein Pavilion", "Malanga"]) assert.equal(at(outside), 0);
+  });
+
+  it("uses confirmed booking times when the listing's first session is past", async (t) => {
+    const from = new Date("2026-12-08T09:22:00Z");
+    const to = new Date("2026-12-15T09:22:00Z");
+    const dates: string[] = [];
+    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+      if (url.includes("category.aspx")) return new Response("Page 1 of 1" + card("From 08 Dec 2026 10:00"));
+      if (url.includes("event.aspx"))
+        return new Response(
+          ["08", "09", "10"].map((day) => `<a onclick=setPerformance(1,0,'${day}-Dec-2026')>`).join(""),
+        );
+      assert.match(url, /Ajax.aspx\/displayPerformances$/);
+      dates.push(JSON.parse(String(init.body)).date);
+      return Response.json({ d: "<div class='ec-time'><i></i>10:00</div><div class='ec-time'><i></i>12:00</div>" });
+    });
+    const events = await webtickets.list({ window: { from, to }, dataDir: "unused" });
+    assert.deepEqual(dates, ["08-Dec-2026", "09-Dec-2026"]);
+    assert.deepEqual(buildAgenda([webtickets], events, from).days[0]?.items[0]?.sessions, [
+      "2026-12-08T10:00:00.000Z",
+      "2026-12-09T08:00:00.000Z",
+      "2026-12-09T10:00:00.000Z",
+    ]);
+  });
+
+  it("reads the description and category from the event page", async () => {
+    const detail = parseWebticketsEvent(await fixture("webtickets-event.html"));
+    assert.equal(detail.category, "Movies & Film");
+    assert.match(detail.description, /^Directed: Alex Huston Fischer/);
+  });
+
+  it("reads every page the listing reports", async (t: TestContext) => {
+    const urls: string[] = [];
+    t.mock.method(
+      globalThis,
+      "fetch",
+      async (url: string) => new Response(page.replace("Page 1 of 7", `Page ${urls.push(url)} of 7`)),
+    );
+    await webtickets.list({ window: { from: new Date("2026-12-01"), to: new Date("2026-12-07") }, dataDir: "unused" });
+    assert.equal(urls.length, 7);
+    assert.match(urls[6]!, /&page=7$/);
+  });
+  it("rejects missing, repeated and out-of-bounds pagination", async (t) => {
+    for (const pager of ["", "Page 1 of 21", "Page 1 of 2"]) {
+      const mock = t.mock.method(globalThis, "fetch", async () => new Response(pager));
+      await assert.rejects(
+        webtickets.list({ window: { from: new Date(), to: new Date() }, dataDir: "unused" }),
+        /pagination/,
+      );
+      mock.mock.restore();
+    }
   });
 });
 
