@@ -31,9 +31,16 @@ export const webtickets: Source = {
       cards.push(...parseCards(html));
     }
     const today = toLocalDate(window.from);
-    return mapLimit(cards, 4, async ({ event, fromStart }) =>
-      fromStart && event.firstDate <= today ? readBookingTimes(event, window) : event,
-    );
+    return mapLimit(cards, 4, async ({ event, fromStart }) => {
+      if (!fromStart || event.firstDate > today) return event;
+      // One failed booking request must not lose the whole Source: keep the listing's start
+      try {
+        return await readBookingTimes(event, window);
+      } catch (err) {
+        console.warn(`Webtickets: kept the listing start for event ${event.id}: ${err}`);
+        return event;
+      }
+    });
   },
   detail: {
     fields: ["description", "category"],

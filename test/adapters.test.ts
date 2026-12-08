@@ -613,6 +613,21 @@ describe("Webtickets", async () => {
     ]);
   });
 
+  it("keeps the listing start when the booking calendar fails", async (t) => {
+    const from = new Date("2026-12-08T06:00:00Z");
+    t.mock.method(console, "warn", () => {});
+    t.mock.method(globalThis, "fetch", async (url: string) => {
+      if (url.includes("category.aspx")) return new Response("Page 1 of 1" + card("From 08 Dec 2026 10:00"));
+      if (url.includes("event.aspx")) return new Response("<a onclick=setPerformance(1,0,'08-Dec-2026')>");
+      return Response.json({});
+    });
+    const events = await webtickets.list({ window: { from, to: new Date("2026-12-15T06:00:00Z") }, dataDir: "unused" });
+    assert.deepEqual(
+      events.map((e) => e.sessions),
+      [["2026-12-08T08:00:00.000Z"]],
+    );
+  });
+
   it("reads the description and category from the event page", async () => {
     const detail = parseWebticketsEvent(await fixture("webtickets-event.html"));
     assert.equal(detail.category, "Movies & Film");
