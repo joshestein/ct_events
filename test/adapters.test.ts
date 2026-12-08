@@ -535,7 +535,7 @@ describe("Webtickets", async () => {
 
   const card = (meta: string) =>
     `<div class="product-card mb-30"><a href="event.aspx?itemid=1"></a><div class="product-card-meta">${meta}</div>` +
-    `<h3 class="product-card-title"> <a href="x">Show</a></h3><ul class="product-card-category product-card-venue"><li>Labia Theatre</li></ul>`;
+    `<h3 class="product-card-title"> <a href="event.aspx?itemid=1">Show</a></h3><ul class="product-card-category product-card-venue"><li>Labia Theatre</li></ul></div>`;
   it("reads Cape Town cards with the next start as a Session", () => {
     assert.equal(events.length, 30);
     assert.equal(byTitle("Langa walking tour")?.venue, "Guga S'thebe");
@@ -594,7 +594,8 @@ describe("Webtickets", async () => {
     const to = new Date("2026-12-15T09:22:00Z");
     const dates: string[] = [];
     t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
-      if (url.includes("category.aspx")) return new Response("Page 1 of 1" + card("From 08 Dec 2026 10:00"));
+      if (url.includes("category.aspx"))
+        return new Response('<span id="spanPageOf">Page 1 of 1</span>' + card("From 08 Dec 2026 10:00"));
       if (url.includes("event.aspx"))
         return new Response(
           // Out of order: the next day is the 9th, not the first slot in the HTML
@@ -617,7 +618,8 @@ describe("Webtickets", async () => {
     const from = new Date("2026-12-08T06:00:00Z");
     t.mock.method(console, "warn", () => {});
     t.mock.method(globalThis, "fetch", async (url: string) => {
-      if (url.includes("category.aspx")) return new Response("Page 1 of 1" + card("From 08 Dec 2026 10:00"));
+      if (url.includes("category.aspx"))
+        return new Response('<span id="spanPageOf">Page 1 of 1</span>' + card("From 08 Dec 2026 10:00"));
       if (url.includes("event.aspx")) return new Response("<a onclick=setPerformance(1,0,'08-Dec-2026')>");
       return Response.json({});
     });
@@ -625,6 +627,18 @@ describe("Webtickets", async () => {
     assert.deepEqual(
       events.map((e) => e.sessions),
       [["2026-12-08T08:00:00.000Z"]],
+    );
+  });
+
+  it("reads nested card and detail text across markup variations", () => {
+    const html = card("07 Mar 2027")
+      .replace('class="product-card mb-30"', "data-id='1' class='mb-30 featured product-card'")
+      .replace(">Show</a>", "><strong>Jazz</strong> &amp; Blues</a>");
+    assert.equal(parseWebticketsPage(html)[0]?.title, "Jazz & Blues");
+    assert.deepEqual(
+      parseWebticketsEvent(`<div id='EventPanel_event_description'><p>One <span>act</span></p><p>Two<br>acts</p></div>
+      <a class='extra event-category'>Music &amp; <b>Dance</b></a>`),
+      { description: "One act Two acts", category: "Music & Dance" },
     );
   });
 
@@ -647,7 +661,11 @@ describe("Webtickets", async () => {
   });
   it("rejects missing, repeated and out-of-bounds pagination", async (t) => {
     for (const pager of ["", "Page 1 of 21", "Page 1 of 2"]) {
-      const mock = t.mock.method(globalThis, "fetch", async () => new Response(pager));
+      const mock = t.mock.method(
+        globalThis,
+        "fetch",
+        async () => new Response(`<span id="spanPageOf">${pager}</span>`),
+      );
       await assert.rejects(
         webtickets.list({ window: { from: new Date(), to: new Date() }, dataDir: "unused" }),
         /pagination/,
