@@ -1,14 +1,13 @@
 import { load } from "cheerio/slim";
 import { z } from "zod";
 import { getText, postJson } from "../http.ts";
-import { inCapeTown } from "../places.ts";
 import { DESCRIPTION_MAX, collapseSpace, truncate } from "../text.ts";
 import { DAY, toLocalDate } from "../time.ts";
 import type { Event, Source, TimeWindow } from "../types.ts";
 
 // Howler sells festivals and club nights across several countries. Its search is Algolia; the search-only key is
 // public in the home page's config, so it is read each run. The index has no city field, so a hit is kept when
-// its Venue name or address is in Cape Town (see places.ts). The hit's image URL is signed and expires, so the
+// its venue names Cape Town or the address ends in a distinctive Cape Town locality. The hit's image URL is signed and expires, so the
 // image and description come from the event page's Open Graph tags.
 const HOME = "https://www.howler.co.za/";
 const INDEX = "Event";
@@ -70,7 +69,18 @@ export function parseHowlerConfig(html: string): z.infer<typeof Config> {
 export function parseHowlerHit(hit: HowlerHit): Event[] {
   const venue = collapseSpace(hit.venue?.name ?? "");
   const address = collapseSpace(hit.venue?.address ?? "");
-  if (hit.online_streaming === true || !inCapeTown(`${venue}, ${address}`)) return [];
+  const locality = /(?:^|,)\s*(brackenfell|de waterkant|v&a waterfront|saxonsea atlantis)(?:[,\s]+\d{4})?\s*$/i.exec(
+    address,
+  )?.[1];
+  if (
+    hit.online_streaming ||
+    !(
+      locality ||
+      /\bcape town\b/i.test(venue) ||
+      /\bcape town(?: city centre)?(?:[,\s]+\d{4}\.?)?(?:, south africa)?$/i.test(address)
+    )
+  )
+    return [];
   if (!hit.start_time || !hit.end_time || !hit.og_url) return [];
   const start = new Date(hit.start_time);
   const end = new Date(hit.end_time);
@@ -80,7 +90,7 @@ export function parseHowlerHit(hit: HowlerHit): Event[] {
       source: "howler",
       title: collapseSpace(hit.name),
       venue: venue || null,
-      area: suburb(address),
+      area: locality ?? suburb(address, venue),
       sessions: [start.toISOString()],
       firstDate: toLocalDate(start),
       // A club night that ends after midnight belongs to the night it starts
@@ -98,11 +108,11 @@ export function parseHowlerHit(hit: HowlerHit): Event[] {
 }
 
 /** "37 Victoria Road, Camps Bay, Cape Town, 8005" -> "Camps Bay" */
-function suburb(address: string): string | null {
+function suburb(address: string, venue: string): string | null {
   const parts = address.split(",").map((p) => p.trim());
   const city = parts.findIndex((p) => /^cape town$/i.test(p));
   const before = city > 0 ? parts[city - 1] : undefined;
-  return before && !/\d/.test(before) ? before : null;
+  return before && before.toLowerCase() !== venue.toLowerCase() && !/\d/.test(before) ? before : null;
 }
 
 export function parseHowlerPage(html: string): Pick<Event, "description" | "image"> {

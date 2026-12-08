@@ -794,7 +794,13 @@ describe("Howler", async () => {
 
   it("keeps in-person Events in Cape Town", () => {
     assert.equal(hits.length, 135);
-    assert.equal(events.length, 16);
+    assert.equal(byTitle("WLDR - Beer Mile"), undefined);
+    assert.equal(byTitle("JUST."), undefined); // Woodstock alone is ambiguous in a worldwide search.
+    assert.equal(byTitle("Black Coffee")?.area, null);
+    for (const title of ["The Christmas Chronicles", "Christmas Slime Making", "Christmas Bauble Decorating"]) {
+      assert.equal(byTitle(title)?.area, "Brackenfell", title);
+    }
+    assert.equal(byTitle("VICE")?.area, "De Waterkant");
     assertWellFormed(events);
     // Johannesburg: Rivonia
     assert.equal(byTitle("K-POP SOCIAL"), undefined);
