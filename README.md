@@ -6,7 +6,10 @@ All Upcoming Events in Cape Town on one static page at `joshstein.io/events/`, w
 
 - **Step 1:** Luma, Quicket, Baxter
 - **Step 2:** Artscape, Zeitz MOCAA, Norval Foundation, Kirstenbosch, Galileo, Antique, Webtickets, Howler. Webtickets covers the Labia and Cape Town City Hall (Cape Philharmonic), so they have no adapter of their own. Magnet is dropped: it is a touring company, and its Cape Town shows are on the Baxter and Artscape listings. Meetup is dropped: its terms forbid scraping.
-- **Later:** Iziko: its posts are announcements with dates in free text, in many formats, so a parser would put Events on the wrong day.
+- **Later:**
+  - Iziko: its posts are announcements with dates in free text, in many formats, so a parser would put Events on the wrong day.
+  - Independent theatres: Theatre Arts (Observatory), Masque Theatre (Muizenberg), Kalk Bay Theatre. First check whether Quicket or Webtickets already list their shows.
+- **Not used:** Computicket. Its event API needs a CSRF token and a JavaScript challenge, which is bot protection.
 
 Quicket reads all pages of the official event list and filters on Cape Town locality. This release omits Quicket price and Sold Out. Baxter gives times as text, not Sessions. Webtickets lists only by province: a card is kept when its Venue names Cape Town, a suburb or a known Venue. Timed “From” cards show the first listed start. Once its date arrives, the adapter also reads booking times for today and the next day offered in the displayed calendar within the fetch window. Explicit date ranges are kept without inferred Sessions. Howler (festivals and club nights) searches its public Algolia index, which has no city field: a hit is kept when its venue names Cape Town or its address identifies the city or a distinctive Cape Town locality.
 
