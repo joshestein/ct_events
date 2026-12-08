@@ -1,0 +1,115 @@
+import { load } from "cheerio/slim";
+import { z } from "zod";
+import { getText, postJson } from "../http.ts";
+import { inCapeTown } from "../places.ts";
+import { DESCRIPTION_MAX, collapseSpace, truncate } from "../text.ts";
+import { DAY, toLocalDate } from "../time.ts";
+import type { Event, Source, TimeWindow } from "../types.ts";
+
+// Howler sells festivals and club nights across several countries. Its search is Algolia; the search-only key is
+// public in the home page's config, so it is read each run. The index has no city field, so a hit is kept when
+// its Venue name or address is in Cape Town (see places.ts). The hit's image URL is signed and expires, so the
+// image and description come from the event page's Open Graph tags.
+const HOME = "https://www.howler.co.za/";
+const INDEX = "Event";
+
+const Hit = z.object({
+  objectID: z.string(),
+  name: z.string(),
+  og_url: z.string().nullish(),
+  online_streaming: z.boolean().nullish(),
+  venue: z.object({ name: z.string().nullish(), address: z.string().nullish() }).nullish(),
+  /** "2026-12-11T18:00:00.000+02:00" */
+  start_time: z.string().nullish(),
+  end_time: z.string().nullish(),
+  primary_category_name: z.string().nullish(),
+});
+
+const Result = z.object({ hits: z.array(Hit), nbPages: z.number() });
+const Config = z.object({ applicationId: z.string(), apiKey: z.string() });
+
+export type HowlerHit = z.infer<typeof Hit>;
+
+export const howler: Source = {
+  id: "howler",
+  name: "Howler",
+  list: async ({ window }) => (await search(window)).flatMap(parseHowlerHit),
+  detail: {
+    fields: ["description", "image"],
+    fetch: async (event) => parseHowlerPage(await getText(event.url)),
+  },
+};
+
+async function search(window: TimeWindow): Promise<HowlerHit[]> {
+  const config = parseHowlerConfig(await getText(HOME));
+  const seconds = (d: Date) => Math.floor(d.getTime() / 1000);
+  const result = Result.parse(
+    await postJson(
+      `https://${config.applicationId}-dsn.algolia.net/1/indexes/${INDEX}/query`,
+      {
+        query: "",
+        hitsPerPage: 1000,
+        numericFilters: [`end_time_stamp>=${seconds(window.from)}`, `start_time_stamp<=${seconds(window.to)}`],
+      },
+      { "X-Algolia-Application-Id": config.applicationId, "X-Algolia-API-Key": config.apiKey },
+    ),
+  );
+  // Algolia stops at 1000 hits a page. A week across all countries is ~150.
+  if (result.nbPages > 1) throw new Error(`Howler: more than one page of hits (${result.nbPages})`);
+  return result.hits;
+}
+
+/** `"algolia":{"applicationId":"…","apiKey":"…"}` in the home page's inline config */
+export function parseHowlerConfig(html: string): z.infer<typeof Config> {
+  const json = /"algolia":(\{[^}]*\})/.exec(html)?.[1];
+  if (!json) throw new Error("Howler: Algolia config not found on home page");
+  return Config.parse(JSON.parse(json));
+}
+
+/** [] for an online Event, one outside Cape Town, or a hit without times or a page */
+export function parseHowlerHit(hit: HowlerHit): Event[] {
+  const venue = collapseSpace(hit.venue?.name ?? "");
+  const address = collapseSpace(hit.venue?.address ?? "");
+  if (hit.online_streaming === true || !inCapeTown(`${venue}, ${address}`)) return [];
+  if (!hit.start_time || !hit.end_time || !hit.og_url) return [];
+  const start = new Date(hit.start_time);
+  const end = new Date(hit.end_time);
+  return [
+    {
+      id: hit.objectID,
+      source: "howler",
+      title: collapseSpace(hit.name),
+      venue: venue || null,
+      area: suburb(address),
+      sessions: [start.toISOString()],
+      firstDate: toLocalDate(start),
+      // A club night that ends after midnight belongs to the night it starts
+      lastDate: end.getTime() - start.getTime() < DAY ? toLocalDate(start) : toLocalDate(end),
+      times: null,
+      ongoing: false,
+      price: null,
+      soldOut: false,
+      description: "",
+      category: hit.primary_category_name ?? null,
+      url: hit.og_url,
+      image: null,
+    },
+  ];
+}
+
+/** "37 Victoria Road, Camps Bay, Cape Town, 8005" -> "Camps Bay" */
+function suburb(address: string): string | null {
+  const parts = address.split(",").map((p) => p.trim());
+  const city = parts.findIndex((p) => /^cape town$/i.test(p));
+  const before = city > 0 ? parts[city - 1] : undefined;
+  return before && !/\d/.test(before) ? before : null;
+}
+
+export function parseHowlerPage(html: string): Pick<Event, "description" | "image"> {
+  const $ = load(html);
+  const meta = (property: string) => $(`meta[property="${property}"]`).attr("content")?.trim() || null;
+  return {
+    description: truncate(collapseSpace(meta("og:description") ?? ""), DESCRIPTION_MAX),
+    image: meta("og:image"),
+  };
+}

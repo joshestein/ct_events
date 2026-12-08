@@ -8,6 +8,7 @@ import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
 import { parseZeitzDetail, parseZeitzList, zeitz } from "../src/adapters/zeitz.ts";
 import { kirstenbosch, parseConcerts, type SanbiPost } from "../src/adapters/kirstenbosch.ts";
 import { galileo, parseGalileoPage } from "../src/adapters/galileo.ts";
+import { parseHowlerConfig, parseHowlerHit, parseHowlerPage, type HowlerHit } from "../src/adapters/howler.ts";
 import { norval, parseNorvalExhibitions } from "../src/adapters/norval.ts";
 import { parseWebticketsEvent, parseWebticketsPage, webtickets } from "../src/adapters/webtickets.ts";
 import { priceLabel } from "../src/format.ts";
@@ -782,6 +783,47 @@ describe("Norval Foundation", async () => {
 
   it("fails loudly on a page without exhibition cards", () => {
     assert.throws(() => parseNorvalExhibitions("<html></html>"), /no exhibition cards/);
+  });
+});
+
+describe("Howler", async () => {
+  // Captured on 2026-12-08: the Algolia hits for the next 8 days, all countries, and one event page's meta tags
+  const { hits } = JSON.parse(await fixture("howler-hits.json")) as { hits: HowlerHit[] };
+  const events = hits.flatMap(parseHowlerHit);
+  const byTitle = (prefix: string) => events.find((e) => e.title.startsWith(prefix));
+
+  it("keeps in-person Events in Cape Town", () => {
+    assert.equal(hits.length, 135);
+    assert.equal(events.length, 16);
+    assertWellFormed(events);
+    // Johannesburg: Rivonia
+    assert.equal(byTitle("K-POP SOCIAL"), undefined);
+    const cocoon = byTitle("COCOON")!;
+    assert.deepEqual(
+      [cocoon.venue, cocoon.area, cocoon.sessions, cocoon.category],
+      ["Cafe Caprice", "Camps Bay", ["2026-12-11T16:00:00.000Z"], "Nightlife"],
+    );
+    const online = { ...hits.find((h) => h.name.startsWith("COCOON"))!, online_streaming: true };
+    assert.deepEqual(parseHowlerHit(online), []);
+    // Some hits have null for online_streaming
+    assert.equal(parseHowlerHit({ ...online, online_streaming: null }).length, 1);
+  });
+
+  it("files a night that ends after midnight under the night it starts", () => {
+    const hit = { ...hits.find((h) => h.name.startsWith("COCOON"))!, end_time: "2026-12-12T04:00:00.000+02:00" };
+    assert.equal(parseHowlerHit(hit)[0]!.lastDate, "2026-12-11");
+  });
+
+  it("reads the Algolia config from the home page", () => {
+    const html = '<script>window.config={"algolia":{"applicationId":"APP","apiKey":"KEY"},"google":{}}</script>';
+    assert.deepEqual(parseHowlerConfig(html), { applicationId: "APP", apiKey: "KEY" });
+    assert.throws(() => parseHowlerConfig("<html></html>"), /Algolia config not found/);
+  });
+
+  it("reads description and a stable image from the event page", async () => {
+    const detail = parseHowlerPage(await fixture("howler-event.html"));
+    assert.match(detail.description, /^COCOON returns to Café Caprice/);
+    assert.match(detail.image!, /^https:\/\/d1as2iufift1z3\.cloudfront\.net\/rails\/active_storage\/blobs\//);
   });
 });
 

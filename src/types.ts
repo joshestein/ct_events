@@ -3,6 +3,7 @@ export type SourceId =
   | "artscape"
   | "baxter"
   | "galileo"
+  | "howler"
   | "kirstenbosch"
   | "luma"
   | "norval"

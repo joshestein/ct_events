@@ -4,6 +4,7 @@ import { antique } from "./antique.ts";
 import { artscape } from "./artscape.ts";
 import { baxter } from "./baxter.ts";
 import { galileo } from "./galileo.ts";
+import { howler } from "./howler.ts";
 import { kirstenbosch } from "./kirstenbosch.ts";
 import { luma } from "./luma.ts";
 import { norval } from "./norval.ts";
@@ -21,6 +22,7 @@ export const sources: Source[] = [
   norval,
   zeitz,
   webtickets,
+  howler,
   luma,
   quicket,
 ];

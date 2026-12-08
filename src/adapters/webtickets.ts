@@ -3,17 +3,11 @@ import { getText, mapLimit, postJson } from "../http.ts";
 import { DESCRIPTION_MAX, collapseSpace, htmlToText, parsePrice, truncate } from "../text.ts";
 import { checkedLocalDate, fromLocalDateTime, toLocalDate } from "../time.ts";
 import type { Event, Source, TimeWindow } from "../types.ts";
+import { inCapeTown } from "../places.ts";
 
 const BASE = "https://www.webtickets.co.za/v2/";
 const LISTING = `${BASE}category.aspx?itemid=0&city=western-cape&when=anytime&per=48`;
 const MAX_PAGES = 20;
-
-/**
- * The province filter reaches Oudtshoorn and George. Keep a card whose Venue names Cape Town, a Cape Town
- * suburb, or a known Cape Town Venue. See README "Rules".
- */
-const CAPE_TOWN =
-  /\b(?:cape town|labia|kirstenbosch|baxter|artscape|theatre on the bay|norval|steenberg|table view|athlone|somerset west|rondebosch|woodstock|observatory|sea point|green point|muizenberg|constantia|claremont|newlands|durbanville|bellville|v&a waterfront|kalk bay|fish hoek|simon['’]?s town|strandfontein|hout bay|noordhoek|kommetjie|milnerton|bloubergstrand|khayelitsha|langa|gugulethu|mitchells plain|camps bay|grandwest|guga s['’]thebe|masque|kenilworth|wynberg|parow|pinelands|tokai|strand|gordon['’]?s bay)\b/i;
 
 export const webtickets: Source = {
   id: "webtickets",
@@ -90,7 +84,7 @@ function parseCards($: CheerioAPI): { event: Event; fromStart: boolean }[] {
     const field = (selector: string) => collapseSpace(card.find(selector).first().text());
     const venue = field(".product-card-venue li");
     const when = schedule(field(".product-card-meta"));
-    if (!id || !title || !CAPE_TOWN.test(venue) || !when) continue;
+    if (!id || !title || !inCapeTown(venue) || !when) continue;
     const { fromStart, ...dates } = when;
     const image = card.find("img[src]").first().attr("src");
     const event: Event = {
