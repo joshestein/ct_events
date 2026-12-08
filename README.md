@@ -13,7 +13,7 @@ Quicket reads all pages of the official event list and filters on Cape Town loca
 ## Rules
 
 - Online-only events are dropped. Sold Out Events stay. "Cape Town" is each Source's own filter.
-- Two Events merge only when they come from different Sources and have the same title, a shared date and the same Venue. Baxter gives no Session times, so a date is the strictest match.
+- Two Events merge only when they come from different Sources and have the same title (ignoring recognized city tags and age ratings such as "(CPT)" and "(16LNS)"), a shared date and the same Venue. Baxter gives no Session times, so a date is the strictest match.
 - New and Closing Runs and Ongoing Events get a full entry. Others show by title only.
 - `events.md` descriptions stop at 300 characters.
 

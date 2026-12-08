@@ -106,6 +106,10 @@ export function buildAgenda(sources: Source[], events: Event[], now: Date): Agen
   return agenda;
 }
 
+/** City tags and film ratings used on ticket listings. Other qualifiers distinguish performances. */
+const TITLE_METADATA = /\s*\((?:CPT|Cape Town|(?:10-12PG|PG|A|7|10|13|16|18)(?:\s*(?:PPS|[BDHLNPSV]))*)\)\s*$/i;
+export const titleKey = (title: string) => normaliseTitle(title.replace(TITLE_METADATA, ""));
+
 /**
  * See README "Rules": merge only Events from different Sources with the same title, a shared date in the window,
  * and the same Venue. A missed merge costs a line; a wrong merge hides an Event. Source order breaks ties.
@@ -115,7 +119,7 @@ function merge(sources: Source[], found: Found[], today: string): Item[] {
   const byKey = new Map<string, Item[]>();
   const items: Item[] = [];
   for (const { event, sessions, dates } of found.toSorted((a, b) => rank(a.event) - rank(b.event))) {
-    const key = normaliseTitle(event.title);
+    const key = titleKey(event.title);
     const candidates = byKey.get(key) ?? [];
     const same = candidates.find(
       (m) =>
@@ -152,16 +156,31 @@ function merge(sources: Source[], found: Found[], today: string): Item[] {
   return items;
 }
 
-/** Words that do not tell two Venues apart */
-const GENERIC_VENUE_WORDS = new Set(["the", "theatre", "theater", "centre", "center", "cape", "town", "club", "hall"]);
+const VENUE_ALIASES = new Map([
+  ["baxter theatre centre", "baxter theatre"],
+  ["pam golding theatre at the baxter", "baxter theatre"],
+  ["kirstenbosch garden", "kirstenbosch"],
+  ["kirstenbosch national botanical garden", "kirstenbosch"],
+  ["cape town city hall", "city hall"],
+]);
 
-function venueKey(venue: string | null): string | null {
-  const name = normaliseTitle(venue ?? "").replace(/^the /, "");
-  if (!name.split(" ").some((word) => word && !GENERIC_VENUE_WORDS.has(word))) return null;
-  return name === "baxter theatre centre" ? "baxter theatre" : name;
+function venueKey(venue: string | null): string {
+  // Preserve room names such as "Artscape, Opera House" while removing trailing address components.
+  const parts = (venue ?? "").split(",").map(normaliseTitle);
+  const address =
+    /^(?:cape town(?: city centre)?|city centre|camps bay|rondebosch|newlands|century city)$|\b(?:street|road|avenue|boulevard|drive|st|rd)\b$/;
+  while (parts.length > 1 && address.test(parts.at(-1)!)) parts.pop();
+  const name = parts.join(" ").replace(/^the /, "");
+  if (
+    !name
+      .split(" ")
+      .some((word) => word && !/^(?:the|at|theatre|theater|centre|center|cape|town|club|hall)$/.test(word))
+  )
+    return "";
+  return VENUE_ALIASES.get(name) ?? name;
 }
 
 export function sameVenue(a: string | null, b: string | null): boolean {
   const key = venueKey(a);
-  return key !== null && key === venueKey(b);
+  return !!key && key === venueKey(b);
 }

@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
-import { buildAgenda, kindOf, marksOf, sameVenue } from "../src/agenda.ts";
+import { buildAgenda, kindOf, marksOf, sameVenue, titleKey } from "../src/agenda.ts";
 import { sources } from "../src/adapters/index.ts";
 import { whenLabel } from "../src/format.ts";
 import { render } from "../src/render.ts";
@@ -244,13 +244,35 @@ describe("buildAgenda", () => {
   });
 });
 
+describe("titleKey", () => {
+  it("ignores a ticket site's bracketed suffix", () => {
+    assert.equal(titleKey("HISTORY BOYS (CPT)"), titleKey("History Boys"));
+    assert.equal(titleKey("WICKER (16LNS)"), "wicker");
+    assert.notEqual(titleKey("Hamlet (in Afrikaans)"), titleKey("Hamlet (in English)"));
+    assert.equal(titleKey("WILDWOOD (10-12PG L V)"), "wildwood");
+    assert.notEqual(titleKey("Hamlet (in Afrikaans) tonight"), titleKey("Hamlet"));
+  });
+});
+
 describe("sameVenue", () => {
   it("ignores generic words", () => {
     assert.ok(sameVenue("Baxter Theatre", "The Baxter Theatre Centre"));
+    assert.ok(!sameVenue("City Hall, Cape Town", "Century City, Cape Town"));
+    assert.ok(
+      !sameVenue("Cape Town City Hall", "St George's Cathedral, Wale Street, Cape Town City Centre, Cape Town"),
+    );
+    assert.ok(!sameVenue("Artscape, Opera House, Cape Town", "Artscape, Arena, Cape Town"));
     assert.ok(!sameVenue("Woodstock Exchange", "Woodstock Brewery"));
     assert.ok(!sameVenue("Artscape Theatre", "Baxter Theatre"));
     assert.ok(!sameVenue("Cape Town", "Cape Town"));
     assert.ok(!sameVenue(null, "Baxter Theatre"));
+  });
+
+  it("matches the same Venue named at different lengths", () => {
+    assert.ok(sameVenue("Artscape Opera House", "Artscape, Opera House, Cape Town"));
+    assert.ok(sameVenue("Baxter Theatre", "The Pam Golding Theatre at The Baxter"));
+    assert.ok(sameVenue("Kirstenbosch Garden", "Kirstenbosch, Cape Town"));
+    assert.ok(!sameVenue("Artscape Opera House", "Concert Hall - Baxter Theatre Centre"));
   });
 });
 
