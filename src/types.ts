@@ -18,8 +18,8 @@ export type Event = {
   /** Free-text times when the Source gives no Sessions, such as "20:15. Saturday Matinee: 15:00" */
   times: string | null;
   ongoing: boolean;
-  /** Rand. 0 is free. null when the Source does not say. */
-  price: { min: number; max: number } | null;
+  /** Rand. A null maximum means a starting price. */
+  price: { min: number; max: number | null } | null;
   soldOut: boolean;
   /** When present, the agenda derives Sold Out from the Upcoming Session starts. */
   soldOutBySession?: Record<string, boolean>;

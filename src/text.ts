@@ -54,6 +54,7 @@ export function normaliseTitle(title: string): string {
 /** "Price: R180 - R200" -> 180 to 200. "Free" -> 0. */
 export function parsePrice(text: string): Event["price"] {
   const amounts = [...text.matchAll(/R\s?(\d[\d\s,]*(?:\.\d+)?)/g)].map(([, n]) => Number(n!.replace(/[\s,]/g, "")));
+  if (amounts.length === 1 && /^\s*from\b/i.test(text)) return { min: amounts[0]!, max: null };
   if (amounts.length) return { min: Math.min(...amounts), max: Math.max(...amounts) };
   return /\bfree\b/i.test(text) ? { min: 0, max: 0 } : null;
 }

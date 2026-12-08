@@ -71,6 +71,7 @@ export function whenLabel(item: Item): string {
 export function priceLabel(price: Listing["price"]): string | null {
   if (!price) return null;
   const rand = (n: number) => `R${Number.isInteger(n) ? n : n.toFixed(2)}`;
+  if (price.max === null) return `From ${rand(price.min)}`;
   if (price.max === 0) return "Free";
   if (price.min === price.max) return rand(price.min);
   return `${price.min === 0 ? "Free" : rand(price.min)}-${rand(price.max)}`;

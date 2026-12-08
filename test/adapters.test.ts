@@ -8,6 +8,7 @@ import { parseBaxterDetail, parseBaxterList } from "../src/adapters/baxter.ts";
 import { parseZeitzDetail, parseZeitzList, zeitz } from "../src/adapters/zeitz.ts";
 import { kirstenbosch, parseConcerts, type SanbiPost } from "../src/adapters/kirstenbosch.ts";
 import { galileo, parseGalileoPage } from "../src/adapters/galileo.ts";
+import { priceLabel } from "../src/format.ts";
 import { parsePrice } from "../src/text.ts";
 import { parseLumaDetail, parseLumaEntry, type LumaDetail, type LumaEntry } from "../src/adapters/luma.ts";
 import { fetchSource } from "../src/adapters/index.ts";
@@ -560,6 +561,8 @@ describe("parsePrice", () => {
     assert.deepEqual(parsePrice("Tickets: R1 200"), { min: 1200, max: 1200 });
     assert.deepEqual(parsePrice("Price: Free"), { min: 0, max: 0 });
     assert.equal(parsePrice("Price: TBC"), null);
+    assert.equal(priceLabel(parsePrice("From R0")), "From R0");
+    assert.equal(priceLabel(parsePrice("R0")), "Free");
   });
 });
 
