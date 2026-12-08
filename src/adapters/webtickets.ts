@@ -12,7 +12,7 @@ const MAX_PAGES = 20;
  * suburb, or a known Cape Town Venue. See README "Rules".
  */
 const CAPE_TOWN =
-  /\b(?:cape town|labia|kirstenbosch|baxter|artscape|theatre on the bay|norval|steenberg|table view|athlone|somerset west|rondebosch|woodstock|observatory|sea point|green point|muizenberg|constantia|claremont|newlands|durbanville|bellville|v&a waterfront|kalk bay|fish hoek|simon['’]?s town|hout bay|noordhoek|kommetjie|milnerton|bloubergstrand|khayelitsha|langa|gugulethu|mitchells plain|camps bay|grandwest|guga s['’]thebe|masque|kenilworth|wynberg|parow|pinelands|tokai|strand|gordon['’]?s bay)\b/i;
+  /\b(?:cape town|labia|kirstenbosch|baxter|artscape|theatre on the bay|norval|steenberg|table view|athlone|somerset west|rondebosch|woodstock|observatory|sea point|green point|muizenberg|constantia|claremont|newlands|durbanville|bellville|v&a waterfront|kalk bay|fish hoek|simon['’]?s town|strandfontein|hout bay|noordhoek|kommetjie|milnerton|bloubergstrand|khayelitsha|langa|gugulethu|mitchells plain|camps bay|grandwest|guga s['’]thebe|masque|kenilworth|wynberg|parow|pinelands|tokai|strand|gordon['’]?s bay)\b/i;
 
 export const webtickets: Source = {
   id: "webtickets",

@@ -576,9 +576,17 @@ describe("Webtickets", async () => {
 
   it("accepts local venues and rejects unrelated waterfronts and partial suburb names", () => {
     const at = (venue: string) => parseWebticketsPage(card("07 Mar 2027").replace("Labia Theatre", venue)).length;
-    for (const local of ["V&amp;A Waterfront", "Guga S’thebe", "Gordon’s Bay", "Strand", "GrandWest", "Masque Theatre"])
+    for (const local of [
+      "Strandfontein Pavilion",
+      "V&amp;A Waterfront",
+      "Guga S’thebe",
+      "Gordon’s Bay",
+      "Strand",
+      "GrandWest",
+      "Masque Theatre",
+    ])
       assert.equal(at(local), 1);
-    for (const outside of ["Knysna Waterfront", "Strandfontein Pavilion", "Malanga"]) assert.equal(at(outside), 0);
+    for (const outside of ["Knysna Waterfront", "Strandveld Vineyards, Elim", "Malanga"]) assert.equal(at(outside), 0);
   });
 
   it("uses confirmed booking times when the listing's first session is past", async (t) => {
