@@ -34,16 +34,18 @@ Check the elapsed time against the service’s 15-minute limit and investigate m
 ## Local
 
 ```sh
-npm install
-npm start   # writes data/*.json, dist/index.html and dist/events.md
-npm test
+pnpm install
+pnpm start   # writes data/*.json, dist/index.html and dist/events.md
+pnpm test
 ```
 
 ## VPS setup (once)
 
+Install Node 24 and pnpm with Volta (`volta install node@24 pnpm`). systemd does not load Volta's PATH, so the unit sets it.
+
 ```sh
 git clone https://github.com/joshestein/ct_events.git ~/events
-(cd ~/events && npm ci --omit=dev)
+(cd ~/events && pnpm install --frozen-lockfile --prod)
 sudo mkdir -p /var/www/events && sudo chown $USER /var/www/events
 
 sudo tee /etc/systemd/system/events.service >/dev/null <<EOF
